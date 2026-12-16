@@ -15,4 +15,4 @@ Node.js 24 LTS. При отсутствии инструмента устано�
 5. Проверить MCP по docs/MCP.md; перезапустить Codex. При наличии CLI команды `codex --version` и `codex mcp list` дополнительны, CLI не обязателен для IDE.
 6. Открыть Codex и передать docs/START_PROMPT.md. Проверить доступность 14 skills и 8 агентов. Настроить обычные разрешения workspace, не отключать sandbox и подтверждения.
 
-Пока нет package.json, compose.yaml и приложения, не запускать npm install / docker compose up для этого проекта. Их создаст Codex по этапам.
+Команды установки и запуска Backend приведены в [README](../README.md). Запуск Docker Compose появится после подготовки контейнеров.
