@@ -1,0 +1,12 @@
+# Project config for trusted Codex workspace; no secrets.
+[agents]
+max_concurrent_threads_per_session = 2
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp/oauth"
+startup_timeout_sec = 30
+
+[mcp_servers.playwright]
+command = "cmd.exe"
+args = ["/d", "/c", "npx", "-y", "@playwright/mcp@latest", "--isolated"]
+startup_timeout_sec = 60

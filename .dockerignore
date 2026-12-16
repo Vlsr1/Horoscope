@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+node_modules
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+web/data
+ai-local
+.codex
+.agents
+docs

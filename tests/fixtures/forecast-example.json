@@ -1,0 +1,122 @@
+{
+  "aries": {
+    "name": {
+      "ru": "Овен",
+      "en": "Aries"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Овен.\n\nВторой тестовый абзац.",
+      "en": "Test text for Aries.\n\nSecond test paragraph."
+    }
+  },
+  "taurus": {
+    "name": {
+      "ru": "Телец",
+      "en": "Taurus"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Телец.\n\nВторой тестовый абзац.",
+      "en": "Test text for Taurus.\n\nSecond test paragraph."
+    }
+  },
+  "gemini": {
+    "name": {
+      "ru": "Близнецы",
+      "en": "Gemini"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Близнецы.\n\nВторой тестовый абзац.",
+      "en": "Test text for Gemini.\n\nSecond test paragraph."
+    }
+  },
+  "cancer": {
+    "name": {
+      "ru": "Рак",
+      "en": "Cancer"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Рак.\n\nВторой тестовый абзац.",
+      "en": "Test text for Cancer.\n\nSecond test paragraph."
+    }
+  },
+  "leo": {
+    "name": {
+      "ru": "Лев",
+      "en": "Leo"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Лев.\n\nВторой тестовый абзац.",
+      "en": "Test text for Leo.\n\nSecond test paragraph."
+    }
+  },
+  "virgo": {
+    "name": {
+      "ru": "Дева",
+      "en": "Virgo"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Дева.\n\nВторой тестовый абзац.",
+      "en": "Test text for Virgo.\n\nSecond test paragraph."
+    }
+  },
+  "libra": {
+    "name": {
+      "ru": "Весы",
+      "en": "Libra"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Весы.\n\nВторой тестовый абзац.",
+      "en": "Test text for Libra.\n\nSecond test paragraph."
+    }
+  },
+  "scorpio": {
+    "name": {
+      "ru": "Скорпион",
+      "en": "Scorpio"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Скорпион.\n\nВторой тестовый абзац.",
+      "en": "Test text for Scorpio.\n\nSecond test paragraph."
+    }
+  },
+  "sagittarius": {
+    "name": {
+      "ru": "Стрелец",
+      "en": "Sagittarius"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Стрелец.\n\nВторой тестовый абзац.",
+      "en": "Test text for Sagittarius.\n\nSecond test paragraph."
+    }
+  },
+  "capricorn": {
+    "name": {
+      "ru": "Козерог",
+      "en": "Capricorn"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Козерог.\n\nВторой тестовый абзац.",
+      "en": "Test text for Capricorn.\n\nSecond test paragraph."
+    }
+  },
+  "aquarius": {
+    "name": {
+      "ru": "Водолей",
+      "en": "Aquarius"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Водолей.\n\nВторой тестовый абзац.",
+      "en": "Test text for Aquarius.\n\nSecond test paragraph."
+    }
+  },
+  "pisces": {
+    "name": {
+      "ru": "Рыбы",
+      "en": "Pisces"
+    },
+    "prognoz": {
+      "ru": "Тестовый текст для знака Рыбы.\n\nВторой тестовый абзац.",
+      "en": "Test text for Pisces.\n\nSecond test paragraph."
+    }
+  }
+}
