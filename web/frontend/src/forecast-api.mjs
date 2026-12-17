@@ -1,0 +1,82 @@
+import { signs } from "./signs.mjs";
+
+const refreshIntervalMs = 60_000;
+
+async function readJson(response) {
+  if (!response.ok) {
+    throw new Error("Forecast API returned HTTP " + response.status);
+  }
+  return response.json();
+}
+
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export async function loadForecast({ signal, fetcher = globalThis.fetch } = {}) {
+  const options = { signal, headers: { Accept: "application/json" } };
+  let response = await fetcher("/api/horoscopes", options);
+
+  if (response.status === 404) {
+    const status = await readJson(await fetcher("/api/status", options));
+    if (!["idle", "generating", "failed"].includes(status?.generationStatus) ||
+        (status.forecastDate !== null && !validDate(status.forecastDate))) {
+      throw new Error("Invalid forecast status response");
+    }
+    if (status.forecastDate) {
+      // Publication may have completed between the two requests.
+      response = await fetcher("/api/horoscopes", options);
+    }
+    if (response.status === 404) {
+      return { kind: status.generationStatus === "generating" ? "generating" : "empty" };
+    }
+  }
+
+  const { forecastDate, isFallback, horoscopes } = await readJson(response);
+  const hasForecastText = signs.every(({ id }) => {
+    const text = horoscopes?.[id]?.prognoz;
+    return [text?.ru, text?.en].every((value) => typeof value === "string" && value.trim());
+  });
+  if (!validDate(forecastDate) || typeof isFallback !== "boolean" || !hasForecastText) {
+    throw new Error("Invalid forecast response");
+  }
+  return { kind: "ready", forecastDate, isFallback, horoscopes };
+}
+
+export function watchForecast({ onUpdate, page = document, fetcher }) {
+  const controller = new AbortController();
+  let loading = false;
+
+  async function refresh() {
+    if (loading || page.visibilityState !== "visible") {
+      return;
+    }
+
+    loading = true;
+    let result;
+    try {
+      result = await loadForecast({ signal: controller.signal, fetcher });
+    } catch {
+      result = { kind: "error" };
+    } finally {
+      loading = false;
+    }
+
+    if (!controller.signal.aborted) {
+      onUpdate(result);
+    }
+  }
+
+  page.addEventListener("visibilitychange", refresh);
+  void refresh();
+  const timer = setInterval(refresh, refreshIntervalMs);
+  return () => {
+    clearInterval(timer);
+    page.removeEventListener("visibilitychange", refresh);
+    controller.abort();
+  };
+}

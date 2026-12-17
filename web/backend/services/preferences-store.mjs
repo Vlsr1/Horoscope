@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
-import { dirname } from "node:path";
+import { readFile } from "node:fs/promises";
+import { writeJsonAtomically } from "./atomic-json.mjs";
 import { signs } from "./forecast-store.mjs";
 
 export function isPreference(value) {
@@ -44,21 +43,7 @@ export function createPreferencesStore(file) {
       const write = pendingWrite.then(async () => {
         const users = await readUsers();
         users[telegramId] = value;
-        await mkdir(dirname(file), { recursive: true });
-
-        const temporaryFile = file + "." + randomUUID() + ".tmp";
-        const handle = await open(temporaryFile, "wx");
-        try {
-          try {
-            await handle.writeFile(JSON.stringify(users) + "\n");
-          } finally {
-            await handle.close();
-          }
-          await rename(temporaryFile, file);
-        } catch (error) {
-          await unlink(temporaryFile).catch(() => {});
-          throw error;
-        }
+        await writeJsonAtomically(file, users);
       });
       pendingWrite = write.catch(() => {});
       return write;

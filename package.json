@@ -7,9 +7,19 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env web/backend/server.mjs",
+    "start:bot": "node --env-file-if-exists=.env telegram/src/start.mjs",
+    "dev:web": "vite --config web/frontend/vite.config.mjs",
+    "build:web": "vite build --config web/frontend/vite.config.mjs",
     "test": "node --test"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "node-cron": "^4.6.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "telegraf": "^4.16.3"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
   }
 }

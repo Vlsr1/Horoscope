@@ -17,7 +17,7 @@ function isNonEmptyText(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function parseHoroscopes(bytes) {
+export function parseHoroscopes(bytes) {
   let data;
   try {
     data = JSON.parse(utf8.decode(bytes));
@@ -28,6 +28,10 @@ function parseHoroscopes(bytes) {
     throw error;
   }
 
+  return normalizeHoroscopes(data);
+}
+
+export function normalizeHoroscopes(data) {
   const horoscopes = {};
   for (const sign of signs) {
     const name = data?.[sign]?.name;
@@ -43,21 +47,28 @@ function parseHoroscopes(bytes) {
   return horoscopes;
 }
 
-function isPublicationFile(entry) {
-  if (!entry.isFile() || !/^prognoz_\d{4}-\d{2}-\d{2}\.json$/.test(entry.name)) {
+export function isForecastDate(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return false;
   }
-  const date = entry.name.slice(8, -5);
   const instant = new Date(date);
   return Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === date;
 }
 
-export async function readAvailableForecast(publishedDirectory, now = new Date()) {
+function isPublicationFile(entry) {
+  return entry.isFile() && entry.name.startsWith("prognoz_") && entry.name.endsWith(".json") &&
+    isForecastDate(entry.name.slice(8, -5));
+}
+
+export function getMoscowDate(now = new Date()) {
   const { year, month, day } = Object.fromEntries(
     moscowDate.formatToParts(now).map(({ type, value }) => [type, value]),
   );
-  const requestedDate = [year.padStart(4, "0"), month, day].join("-");
+  return [year.padStart(4, "0"), month, day].join("-");
+}
 
+export async function readAvailableForecast(publishedDirectory, now = new Date()) {
+  const requestedDate = getMoscowDate(now);
   let entries;
   try {
     entries = await readdir(publishedDirectory, { withFileTypes: true });

@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import { createAdminRouter } from "./routes/admin.mjs";
 import { readAvailableForecast, signs } from "./services/forecast-store.mjs";
 import { createPreferencesStore, isPreference } from "./services/preferences-store.mjs";
 
@@ -20,6 +21,7 @@ export function createApp({
   now = () => new Date(),
   getGenerationStatus = () => "idle",
   botToken,
+  admin,
 } = {}) {
   const app = express();
   const preferences = createPreferencesStore(preferencesFile);
@@ -29,6 +31,9 @@ export function createApp({
     response.set("Cache-Control", "no-store");
     next();
   });
+  if (admin) {
+    app.use("/api/admin", createAdminRouter(admin));
+  }
 
   async function availableForecast() {
     const { requestedDate, publication } = await readAvailableForecast(publishedDirectory, now());
