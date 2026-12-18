@@ -9,9 +9,14 @@ import { startPublicationScheduler } from "./services/publication-scheduler.mjs"
 import { createPublicationService } from "./services/publication-service.mjs";
 import { createPublicationStore } from "./services/publication-store.mjs";
 
+export function readListenOptions(env = process.env) {
+  return { host: env.HOST || "127.0.0.1", port: Number(env.PORT ?? 3000) };
+}
+
 export function createBackendRuntime({
   env = process.env,
   dataDirectory = fileURLToPath(new URL("../data/", import.meta.url)),
+  frontendDirectory = fileURLToPath(new URL("../frontend/dist/", import.meta.url)),
   now,
   fetcher,
   schedule = cron.schedule,
@@ -46,6 +51,7 @@ export function createBackendRuntime({
       now,
       getGenerationStatus: publication.getGenerationStatus,
       admin: { password: env.ADMIN_PASSWORD, publication, settings },
+      frontendDirectory,
     }),
     startScheduling(onError) {
       return startPublicationScheduler({ schedule, runAutomatic: publication.runAutomatic, onError });

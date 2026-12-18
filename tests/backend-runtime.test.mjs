@@ -5,11 +5,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import cron from "node-cron";
-import { createBackendRuntime } from "../web/backend/runtime.mjs";
+import { createBackendRuntime, readListenOptions } from "../web/backend/runtime.mjs";
 import { readAvailableForecast } from "../web/backend/services/forecast-store.mjs";
 
 const fixture = await readFile(new URL("./fixtures/forecast-example.json", import.meta.url), "utf8");
 const now = () => new Date("2026-12-17T09:00:00Z");
+
+test("local startup uses loopback while Compose can set the internal listening address", () => {
+  assert.deepEqual(readListenOptions({}), { host: "127.0.0.1", port: 3000 });
+  assert.deepEqual(readListenOptions({ HOST: "0.0.0.0", PORT: "3000" }), {
+    host: "0.0.0.0", port: 3000,
+  });
+});
 
 test("the runtime uses node-cron for Moscow noon and publishes the startup result through the real store", async () => {
   await using data = await mkdtempDisposable(join(tmpdir(), "horoscope-runtime-"));

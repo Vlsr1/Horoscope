@@ -1,0 +1,41 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      TZ: Europe/Moscow
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      BOT_BACKEND_TOKEN: "${BOT_BACKEND_TOKEN:-}"
+      DEEPSEEK_MODEL: "${DEEPSEEK_MODEL:-}"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      DEEPSEEK_SETTINGS_MASTER_KEY: "${DEEPSEEK_SETTINGS_MASTER_KEY:-}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./web/data:/app/web/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/status', { signal: AbortSignal.timeout(2000) }).then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  bot:
+    build:
+      context: .
+      dockerfile: telegram/Dockerfile
+    environment:
+      BOT_BACKEND_URL: http://web:3000
+      BOT_BACKEND_TOKEN: "${BOT_BACKEND_TOKEN:-}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TZ: Europe/Moscow
+    depends_on:
+      web:
+        condition: service_healthy

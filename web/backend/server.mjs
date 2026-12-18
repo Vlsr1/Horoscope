@@ -1,7 +1,6 @@
-import { createBackendRuntime } from "./runtime.mjs";
+import { createBackendRuntime, readListenOptions } from "./runtime.mjs";
 
-const port = Number(process.env.PORT ?? 3000);
-const host = "127.0.0.1";
+const { host, port } = readListenOptions();
 const runtime = createBackendRuntime();
 const server = runtime.app.listen(port, host, () => {
   console.log("Horoscope Backend listening on http://" + host + ":" + server.address().port);

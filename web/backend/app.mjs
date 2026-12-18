@@ -22,6 +22,7 @@ export function createApp({
   getGenerationStatus = () => "idle",
   botToken,
   admin,
+  frontendDirectory,
 } = {}) {
   const app = express();
   const preferences = createPreferencesStore(preferencesFile);
@@ -92,7 +93,21 @@ export function createApp({
     response.json({ sign, lang });
   });
 
-  app.use((_request, response) => sendError(response, 404, "route_not_found", "Route not found"));
+  const routeNotFound = (_request, response) => sendError(response, 404, "route_not_found", "Route not found");
+  app.use("/api", routeNotFound);
+  if (frontendDirectory) {
+    app.get(["/", "/admin"], (_request, response, next) => {
+      response.sendFile("index.html", { root: frontendDirectory }, (error) => {
+        if (error?.code === "ENOENT") {
+          next();
+        } else if (error) {
+          next(error);
+        }
+      });
+    });
+    app.use(express.static(frontendDirectory, { index: false, redirect: false, dotfiles: "ignore" }));
+  }
+  app.use(routeNotFound);
   app.use((error, _request, response, next) => {
     if (response.headersSent) {
       return next(error);
