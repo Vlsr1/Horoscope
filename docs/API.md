@@ -55,6 +55,6 @@ Backend вычисляет московскую дату. Сегодняшняя
 ```json
 {"pisces":{"name":{"ru":"Рыбы","en":"Pisces"},"prognoz":{"ru":"Текст прогноза","en":"Forecast text"}}}
 ```
-Все идентификаторы: aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces. Все 12 уникальных знаков, обе локали и непустые тексты. Политику лишних ключей и размера согласовать. Модель не назначает дату публикации. Предпочтения: Telegram ID, sign, lang; только Backend пишет JSON.
+Все идентификаторы: aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces. Все 12 уникальных знаков, обе локали и непустые тексты. Валидатор генерации отклоняет лишние поля и требует два абзаца в каждой локали. При чтении опубликованных файлов Backend выбирает обязательные поля 12 знаков. Модель не назначает дату публикации. Предпочтения: Telegram ID, sign, lang; только Backend пишет JSON.
 
 API-ключ не возвращается в ответах. Отдельный маршрут живой проверки DeepSeek отложен. См. [настройки DeepSeek](DEEPSEEK_SETTINGS.md).

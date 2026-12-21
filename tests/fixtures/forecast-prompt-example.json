@@ -1,0 +1,86 @@
+{
+  "aries": {
+    "name": { "ru": "Овен", "en": "Aries" },
+    "prognoz": {
+      "ru": "Сегодня проще взяться за дело, которое давно ждёт первого шага. Начните с небольшого действия и оставьте время, чтобы оценить результат.\n\nВ общении пригодится пауза перед важным ответом. Вечером найдите занятие, которое поможет переключиться и восстановить силы.",
+      "en": "Today may be a good time to tackle a task that has been waiting for a first step. Start small and leave time to assess the result.\n\nA pause before an important reply could help in conversations. In the evening, choose an activity that helps you unwind and recharge."
+    }
+  },
+  "taurus": {
+    "name": { "ru": "Телец", "en": "Taurus" },
+    "prognoz": {
+      "ru": "Привычный распорядок может неожиданно подсказать удобный способ решить бытовой вопрос. Попробуйте уделить внимание деталям, которые делают ваш день комфортнее.\n\nВыберите одно спокойное удовольствие без спешки. Любимая музыка, уютное место или разговор с близким человеком помогут завершить день в подходящем ритме.",
+      "en": "Your usual routine may reveal a convenient way to handle an everyday task. Pay attention to the details that make your day more comfortable.\n\nMake time for one simple pleasure without rushing. Familiar music, a cosy spot or a conversation with someone close could round off the day at your own pace."
+    }
+  },
+  "gemini": {
+    "name": { "ru": "Близнецы", "en": "Gemini" },
+    "prognoz": {
+      "ru": "Обмен идеями сегодня может оказаться особенно интересным. Если появится несколько новых предложений, выберите то, которое действительно хочется изучить подробнее.\n\nПеред вечерним отдыхом попробуйте отложить телефон на некоторое время. Так будет проще услышать собственные мысли и сохранить впечатления от дня.",
+      "en": "Exchanging ideas may be especially enjoyable today. If several new suggestions come your way, pick the one you genuinely want to explore further.\n\nTry putting your phone aside for a while before your evening rest. It may help you hear your own thoughts and savour the day's impressions."
+    }
+  },
+  "cancer": {
+    "name": { "ru": "Рак", "en": "Cancer" },
+    "prognoz": {
+      "ru": "В близких отношениях полезно уточнять ожидания, особенно если планы на день изменились. Простое и честное сообщение поможет избежать лишних догадок.\n\nОставьте немного времени для себя и домашних дел, которые приносят удовольствие. Сегодня вполне достаточно поддержать комфорт, который уже есть.",
+      "en": "It may help to clarify expectations with people close to you, especially if your plans have changed. A simple, honest message can prevent unnecessary guesswork.\n\nLeave a little time for yourself and enjoyable tasks at home. For today, maintaining the comfort you already have may be enough."
+    }
+  },
+  "leo": {
+    "name": { "ru": "Лев", "en": "Leo" },
+    "prognoz": {
+      "ru": "Сегодня стоит представить свою идею так, чтобы собеседникам было легко её понять. Интересный вопрос или удачный пример помогут раскрыть замысел.\n\nВечером обратите внимание на то, что порадовало вас лично. Можно поделиться хорошим впечатлением с друзьями или просто сохранить его для себя.",
+      "en": "Consider presenting your idea in a way that makes it easy for others to understand. An interesting question or a well-chosen example could bring your plan to life.\n\nThis evening, notice what brought you personal enjoyment. You might share a pleasant moment with friends or simply keep it for yourself."
+    }
+  },
+  "virgo": {
+    "name": { "ru": "Дева", "en": "Virgo" },
+    "prognoz": {
+      "ru": "Короткий список приоритетов поможет придать дню ясность. Выберите несколько действительно важных дел и предусмотрите свободное время на неожиданные мелочи.\n\nЕсли порядок в делах начнёт требовать слишком много внимания, сделайте небольшой перерыв. После него проще будет продолжить работу в спокойном темпе.",
+      "en": "A short list of priorities may bring some clarity to your day. Choose a few genuinely important tasks and allow room for unexpected details.\n\nIf getting everything organised starts taking too much attention, take a short break. It may be easier to continue at a steady pace afterwards."
+    }
+  },
+  "libra": {
+    "name": { "ru": "Весы", "en": "Libra" },
+    "prognoz": {
+      "ru": "В совместных планах может пригодиться простое обсуждение того, что удобно каждому. Попробуйте начать с предложения, которое учитывает ваши собственные пожелания.\n\nНебольшое изменение привычного пространства или прогулка по красивому месту способны добавить приятных впечатлений. Выбирайте то, что подходит именно вам.",
+      "en": "A straightforward discussion about everyone's preferences may help with shared plans. Try starting with a suggestion that also takes your own wishes into account.\n\nA small change to familiar surroundings or a walk somewhere attractive could add pleasant impressions. Choose whatever feels right for you."
+    }
+  },
+  "scorpio": {
+    "name": { "ru": "Скорпион", "en": "Scorpio" },
+    "prognoz": {
+      "ru": "Вопрос, который давно вызывает любопытство, сегодня можно рассмотреть внимательнее. Выделите для этого время и постарайтесь отделить факты от догадок.\n\nВечером вам может понравиться разговор в небольшой компании. Оставьте себе право делиться только тем, о чём действительно хочется говорить.",
+      "en": "You could look more closely at a question that has interested you for some time. Set aside a moment for it and try to separate facts from assumptions.\n\nA conversation in a small group might be enjoyable this evening. Give yourself permission to share only what you genuinely want to discuss."
+    }
+  },
+  "sagittarius": {
+    "name": { "ru": "Стрелец", "en": "Sagittarius" },
+    "prognoz": {
+      "ru": "Даже в обычном расписании можно найти место для небольшого открытия. Попробуйте познакомиться с новой темой или выбрать непривычный маршрут.\n\nЕсли возникнет желание строить большие планы, начните с одной идеи, которую легко проверить. Вечером останется время насладиться полученными впечатлениями.",
+      "en": "Even an ordinary schedule can leave room for a small discovery. Try exploring a new topic or taking an unfamiliar route.\n\nIf you feel like making ambitious plans, start with one idea that is easy to explore. Leave some time in the evening to enjoy what you discovered."
+    }
+  },
+  "capricorn": {
+    "name": { "ru": "Козерог", "en": "Capricorn" },
+    "prognoz": {
+      "ru": "День может подойти для спокойного продвижения к долгосрочной цели. Разбейте крупную задачу на понятные этапы и отметьте даже небольшой прогресс.\n\nПозвольте себе закончить дела в разумное время. Вечер, свободный от рабочих вопросов, даст возможность уделить внимание любимому занятию.",
+      "en": "Today may suit steady progress towards a longer-term goal. Divide a large task into manageable stages and recognise even a small step forward.\n\nGive yourself permission to finish at a reasonable hour. An evening free from work matters offers a chance to enjoy a favourite activity."
+    }
+  },
+  "aquarius": {
+    "name": { "ru": "Водолей", "en": "Aquarius" },
+    "prognoz": {
+      "ru": "Необычный взгляд на привычную задачу может сделать её интереснее. Попробуйте новый подход в небольшом масштабе, сохранив возможность вернуться к прежнему.\n\nВ свободное время присмотритесь к идеям, которые давно откладывали. Иногда короткой творческой сессии вполне достаточно, чтобы почувствовать свежий интерес.",
+      "en": "An unusual perspective could make a familiar task more interesting. Try a new approach on a small scale while keeping the option of returning to the old one.\n\nIn your spare time, revisit ideas you have been putting aside. A short creative session may be all you need to feel renewed curiosity."
+    }
+  },
+  "pisces": {
+    "name": { "ru": "Рыбы", "en": "Pisces" },
+    "prognoz": {
+      "ru": "Сегодня может захотеться больше внимания уделить воображению и личным впечатлениям. Запишите интересную мысль или найдите время для музыки, книги либо рисунка.\n\nВ повседневных разговорах полезно задавать уточняющие вопросы. Так будет легче совместить собственное настроение с планами окружающих и спокойно завершить день.",
+      "en": "You may feel drawn to imagination and your personal impressions today. Write down an interesting thought or make time for music, a book or drawing.\n\nClarifying questions can be useful in everyday conversations. They may help you balance your own mood with other people's plans and finish the day peacefully."
+    }
+  }
+}

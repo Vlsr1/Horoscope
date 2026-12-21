@@ -3,8 +3,9 @@
 max_concurrent_threads_per_session = 2
 
 [mcp_servers.context7]
-url = "https://mcp.context7.com/mcp/oauth"
-startup_timeout_sec = 30
+command = "cmd.exe"
+args = ["/d", "/c", "npx", "-y", "@upstash/context7-mcp@latest"]
+startup_timeout_sec = 60
 
 [mcp_servers.playwright]
 command = "cmd.exe"

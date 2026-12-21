@@ -13,6 +13,8 @@ export function createDeepseekClient({ apiKey, model, fetcher = globalThis.fetch
   const modelId = model.trim();
 
   return async function requestCompletion({ messages }) {
+    const signal = AbortSignal.timeout(requestTimeoutMs);
+    const isTimeout = (error) => signal.aborted || error?.name === "TimeoutError";
     let response;
     try {
       response = await fetcher(endpoint, {
@@ -21,12 +23,17 @@ export function createDeepseekClient({ apiKey, model, fetcher = globalThis.fetch
           Authorization: "Bearer " + apiKey,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ model: modelId, messages, response_format: { type: "json_object" } }),
+        body: JSON.stringify({
+          model: modelId,
+          messages,
+          response_format: { type: "json_object" },
+          thinking: { type: "disabled" },
+        }),
         redirect: "error",
-        signal: AbortSignal.timeout(requestTimeoutMs),
+        signal,
       });
-    } catch {
-      throw requestError("unavailable", true);
+    } catch (error) {
+      throw requestError(isTimeout(error) ? "timeout" : "unavailable", true);
     }
 
     if (!response.ok) {
@@ -42,8 +49,8 @@ export function createDeepseekClient({ apiKey, model, fetcher = globalThis.fetch
     let payload;
     try {
       payload = await response.json();
-    } catch {
-      throw requestError("invalid_response", true);
+    } catch (error) {
+      throw requestError(isTimeout(error) ? "timeout" : "invalid_response", true);
     }
     const choice = payload?.choices?.[0];
     const content = choice?.message?.content;

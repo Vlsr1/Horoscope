@@ -17,6 +17,7 @@ test("DeepSeek request uses a fixed endpoint and passes the configured model and
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer " + credentials.apiKey);
       assert.deepEqual(JSON.parse(init.body), {
         model: credentials.model, messages, response_format: { type: "json_object" },
+        thinking: { type: "disabled" },
       });
       return Response.json({ choices: [{ finish_reason: "stop", message: { content: '{"example":true}' } }] });
     },
@@ -59,4 +60,12 @@ test("the client does not accept a missing or truncated completion", async () =>
     });
     await assert.rejects(request({ messages }), { code: "invalid_response", retryable: true });
   }
+});
+
+test("the client distinguishes a timed-out request and keeps it retryable", async () => {
+  const request = createDeepseekClient({
+    ...credentials,
+    fetcher: async () => { throw new DOMException("Test timeout", "TimeoutError"); },
+  });
+  await assert.rejects(request({ messages }), { code: "timeout", retryable: true });
 });

@@ -6,8 +6,9 @@
     "node": "24.x"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env web/backend/server.mjs",
-    "start:bot": "node --env-file-if-exists=.env telegram/src/start.mjs",
+    "setup:local": "node scripts/setup-local.mjs",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.shared --env-file-if-exists=.env.web web/backend/server.mjs",
+    "start:bot": "node --env-file-if-exists=.env --env-file-if-exists=.env.shared telegram/src/start.mjs",
     "dev:web": "vite --config web/frontend/vite.config.mjs",
     "build:web": "vite build --config web/frontend/vite.config.mjs",
     "test": "node --test"

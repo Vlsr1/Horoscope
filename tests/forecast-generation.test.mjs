@@ -47,6 +47,29 @@ test("sends one request for all 12 signs and returns the synthetic forecast", as
   assert.ok(user.content.includes(defaultEditorialPrompt));
 });
 
+test("the proposed editorial prompt and a varied example cover all 12 signs", async () => {
+  const example = JSON.parse(await readFile(
+    new URL("./fixtures/forecast-prompt-example.json", import.meta.url), "utf8",
+  ));
+  const requests = [];
+  const result = await generateForecast({
+    forecastDate,
+    requestCompletion: async ({ messages }) => {
+      requests.push(messages);
+      return JSON.stringify(example);
+    },
+  });
+  assert.deepEqual(result, { kind: "ready", attempts: 1, horoscopes: example });
+  assert.equal(requests.length, 1);
+  assert.match(requests[0][1].content, /Первый абзац/);
+  assert.match(requests[0][1].content, /Второй абзац/);
+  assert.match(requests[0][1].content, /различались по теме/);
+  assert.match(requests[0][0].content, /JSON/);
+  for (const language of ["ru", "en"]) {
+    assert.equal(new Set(Object.values(example).map((entry) => entry.prognoz[language])).size, 12);
+  }
+});
+
 test("retries malformed JSON, missing and extra signs, and empty translations with the same prompt", async () => {
   const { pisces: _excluded, ...missing } = simulatedAnswer;
   const extra = { ...simulatedAnswer, ophiuchus: simulatedAnswer.aries };

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getMoscowDate } from "./forecast-store.mjs";
 
 const generationFailureReasons = new Set([
-  "authentication", "unavailable", "request_failed", "invalid_response", "not_configured",
+  "authentication", "unavailable", "timeout", "request_failed", "invalid_response", "not_configured",
 ]);
 
 export function createPublicationService({

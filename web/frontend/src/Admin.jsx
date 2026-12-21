@@ -10,6 +10,9 @@ const sections = [
 ];
 
 function errorText(error) {
+  if (error.code === "master_key_required") {
+    return "Для сохранения API-ключа задайте DEEPSEEK_SETTINGS_MASTER_KEY в локальном .env и перезапустите Backend.";
+  }
   if ([401, 403, 409, 429].includes(error.status)) {
     return {
       401: "Сессия истекла. Войдите снова.",
@@ -116,7 +119,8 @@ export default function Admin() {
       signal,
     });
     if (!response.ok) {
-      throw Object.assign(new Error(), { status: response.status });
+      const error = await response.json().catch(() => null);
+      throw Object.assign(new Error(), { status: response.status, code: error?.error });
     }
     const token = response.headers.get("X-CSRF-Token");
     if (!signal?.aborted && token) {

@@ -3,15 +3,18 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
+    env_file:
+      - path: .env.shared
+        required: false
+      - path: .env.web
+        required: false
     environment:
       HOST: 0.0.0.0
       PORT: "3000"
       TZ: Europe/Moscow
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
-      BOT_BACKEND_TOKEN: "${BOT_BACKEND_TOKEN:-}"
       DEEPSEEK_MODEL: "${DEEPSEEK_MODEL:-}"
       DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
-      DEEPSEEK_SETTINGS_MASTER_KEY: "${DEEPSEEK_SETTINGS_MASTER_KEY:-}"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -31,9 +34,11 @@ services:
     build:
       context: .
       dockerfile: telegram/Dockerfile
+    env_file:
+      - path: .env.shared
+        required: false
     environment:
       BOT_BACKEND_URL: http://web:3000
-      BOT_BACKEND_TOKEN: "${BOT_BACKEND_TOKEN:-}"
       TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
       TZ: Europe/Moscow
     depends_on:
