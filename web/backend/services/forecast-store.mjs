@@ -104,3 +104,55 @@ export async function readAvailableForecast(publishedDirectory, now = new Date()
 
   return { requestedDate, publication: null };
 }
+
+export async function readArchiveDates(publishedDirectory, now = new Date()) {
+  const today = getMoscowDate(now);
+  let entries;
+  try {
+    entries = await readdir(publishedDirectory, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+
+  const filenames = entries.filter(isPublicationFile).map((entry) => entry.name).sort().reverse();
+  const dates = [];
+  for (const filename of filenames) {
+    const date = filename.slice(8, -5);
+    if (date > today) {
+      continue;
+    }
+    let bytes;
+    try {
+      bytes = await readFile(join(publishedDirectory, filename));
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        continue;
+      }
+      throw error;
+    }
+    if (parseHoroscopes(bytes)) {
+      dates.push(date);
+    }
+  }
+  return dates;
+}
+
+export async function readArchivedForecast(publishedDirectory, date) {
+  if (!isForecastDate(date)) {
+    return null;
+  }
+  let bytes;
+  try {
+    bytes = await readFile(join(publishedDirectory, "prognoz_" + date + ".json"));
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return null;
+    }
+    throw error;
+  }
+  const horoscopes = parseHoroscopes(bytes);
+  return horoscopes ? { date, horoscopes } : null;
+}

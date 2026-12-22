@@ -2,7 +2,14 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { createAdminRouter } from "./routes/admin.mjs";
-import { readAvailableForecast, signs } from "./services/forecast-store.mjs";
+import {
+  getMoscowDate,
+  isForecastDate,
+  readArchiveDates,
+  readArchivedForecast,
+  readAvailableForecast,
+  signs,
+} from "./services/forecast-store.mjs";
 import { createPreferencesStore, isPreference } from "./services/preferences-store.mjs";
 
 const preferencesPath = "/api/bot/preferences/:telegramId";
@@ -57,6 +64,20 @@ export function createApp({
 
   app.get("/api/horoscopes", getHoroscopes);
   app.get("/api/horoscopes/:sign", getHoroscopes);
+  app.get("/api/archive", async (_request, response) => {
+    response.json({ dates: await readArchiveDates(publishedDirectory, now()) });
+  });
+  app.get("/api/archive/:date", async (request, response) => {
+    const { date } = request.params;
+    if (!isForecastDate(date)) {
+      return sendError(response, 400, "invalid_date", "Invalid archive date");
+    }
+    const archived = await readArchivedForecast(publishedDirectory, date);
+    if (!archived || archived.date > getMoscowDate(now())) {
+      return sendError(response, 404, "archive_not_found", "No archived forecast for this date");
+    }
+    response.json({ forecastDate: archived.date, horoscopes: archived.horoscopes });
+  });
   app.get("/api/status", async (_request, response) => {
     const { requestedDate, forecastDate, isFallback } = await availableForecast();
     response.json({ requestedDate, forecastDate, isFallback, generationStatus: getGenerationStatus() });
@@ -96,7 +117,7 @@ export function createApp({
   const routeNotFound = (_request, response) => sendError(response, 404, "route_not_found", "Route not found");
   app.use("/api", routeNotFound);
   if (frontendDirectory) {
-    app.get(["/", "/admin"], (_request, response, next) => {
+    app.get(["/", "/admin", "/about", "/history", "/history/:date"], (_request, response, next) => {
       response.sendFile("index.html", { root: frontendDirectory }, (error) => {
         if (error?.code === "ENOENT") {
           next();

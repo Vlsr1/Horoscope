@@ -47,6 +47,40 @@ export async function loadForecast({ signal, fetcher = globalThis.fetch } = {}) 
   return { kind: "ready", forecastDate, isFallback, horoscopes };
 }
 
+export async function loadArchiveList({ signal, fetcher = globalThis.fetch } = {}) {
+  const response = await fetcher("/api/archive", { signal, headers: { Accept: "application/json" } });
+  if (!response.ok) {
+    throw new Error("Archive API returned HTTP " + response.status);
+  }
+  const { dates } = await response.json();
+  if (!Array.isArray(dates) || !dates.every((date) => validDate(date))) {
+    throw new Error("Invalid archive response");
+  }
+  return { kind: "ready", dates };
+}
+
+export async function loadArchiveDay(date, { signal, fetcher = globalThis.fetch } = {}) {
+  if (!validDate(date)) {
+    return { kind: "missing" };
+  }
+  const response = await fetcher("/api/archive/" + date, { signal, headers: { Accept: "application/json" } });
+  if (response.status === 404) {
+    return { kind: "missing" };
+  }
+  if (!response.ok) {
+    throw new Error("Archive API returned HTTP " + response.status);
+  }
+  const { forecastDate, horoscopes } = await response.json();
+  const hasForecastText = signs.every(({ id }) => {
+    const text = horoscopes?.[id]?.prognoz;
+    return [text?.ru, text?.en].every((value) => typeof value === "string" && value.trim());
+  });
+  if (forecastDate !== date || !hasForecastText) {
+    throw new Error("Invalid archive response");
+  }
+  return { kind: "ready", forecastDate, horoscopes };
+}
+
 export function watchForecast({ onUpdate, page = document, fetcher, initial = null }) {
   const controller = new AbortController();
   let loading = false;

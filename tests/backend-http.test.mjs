@@ -49,6 +49,28 @@ test("serves the same publication through both forecast endpoints while generati
   assert.equal((await request("/api/horoscopes")).body.isFallback, false);
 });
 
+test("lists archive dates and serves an archived day while hiding future, missing and damaged files", async (t) => {
+  await using temp = await mkdtempDisposable(join(tmpdir(), "horoscope-archive-"));
+  const request = await start(t, { publishedDirectory: temp.path });
+  assert.deepEqual((await request("/api/archive")).body, { dates: [] });
+  await writeFile(join(temp.path, "prognoz_2026-12-14.json"), fixture);
+  await writeFile(join(temp.path, "prognoz_2026-12-15.json"), fixture);
+  await writeFile(join(temp.path, "prognoz_2026-12-17.json"), fixture);
+  await writeFile(join(temp.path, "prognoz_2026-12-13.json"), "{ damaged");
+  await writeFile(join(temp.path, "prognoz_not-a-date.json"), fixture);
+  const list = await request("/api/archive");
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body, { dates: ["2026-12-15", "2026-12-14"] });
+  assert.deepEqual(await request("/api/archive/2026-12-14"), {
+    status: 200,
+    body: { forecastDate: "2026-12-14", horoscopes: JSON.parse(fixture) },
+  });
+  assert.equal((await request("/api/archive/2026-12-17")).status, 404);
+  assert.equal((await request("/api/archive/2026-12-13")).status, 404);
+  assert.equal((await request("/api/archive/2026-12-01")).status, 404);
+  assert.equal((await request("/api/archive/not-a-date")).status, 400);
+});
+
 test("writes only valid preferences, retains concurrent updates and reloads them", async (t) => {
   await using temp = await mkdtempDisposable(join(tmpdir(), "horoscope-prefs-"));
   const preferencesFile = join(temp.path, "data", "users.json");
