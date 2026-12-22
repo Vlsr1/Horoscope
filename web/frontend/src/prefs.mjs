@@ -2,9 +2,9 @@ import { signs } from "./signs.mjs";
 
 const storageKey = "horoscope.prefs";
 const languages = ["ru", "en"];
-const themes = ["system", "light", "dark"];
+const themes = ["light", "dark"];
 const signIds = signs.map(({ id }) => id);
-const defaults = { language: "ru", sign: null, theme: "system" };
+const defaults = { language: "ru", sign: null, theme: "dark" };
 
 function sanitized(stored) {
   return {

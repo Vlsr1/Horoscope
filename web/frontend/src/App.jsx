@@ -54,10 +54,6 @@ const copy = {
   },
 };
 
-function systemTheme() {
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-}
-
 export default function App() {
   const path = useRoute();
   const initial = useRef(loadPrefs());
@@ -71,7 +67,6 @@ export default function App() {
     : path === "/about" ? "about"
     : path === "/" ? "home"
     : "notFound";
-  const resolvedTheme = themePref === "system" ? systemTheme() : themePref;
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -81,17 +76,9 @@ export default function App() {
   }, [language, pageKey, text]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
-    document.querySelector('meta[name="theme-color"]').content = resolvedTheme === "light" ? "#f5f2fb" : "#111120";
-    if (themePref !== "system") {
-      return undefined;
-    }
-    // While following the system theme, keep repainting when the system switches.
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const follow = () => { document.documentElement.dataset.theme = systemTheme(); };
-    media.addEventListener("change", follow);
-    return () => media.removeEventListener("change", follow);
-  }, [resolvedTheme, themePref]);
+    document.documentElement.dataset.theme = themePref;
+    document.querySelector('meta[name="theme-color"]').content = themePref === "light" ? "#f5f2fb" : "#111120";
+  }, [themePref]);
 
   useEffect(() => {
     const goOnline = () => setOffline(false);
@@ -119,7 +106,7 @@ export default function App() {
   }
 
   function toggleTheme() {
-    const next = resolvedTheme === "light" ? "dark" : "light";
+    const next = themePref === "light" ? "dark" : "light";
     setThemePref(next);
     savePrefs(undefined, { theme: next });
   }
@@ -143,11 +130,11 @@ export default function App() {
           <button
             type="button"
             className="theme-toggle"
-            aria-label={resolvedTheme === "light" ? text.toDark : text.toLight}
-            title={resolvedTheme === "light" ? text.toDark : text.toLight}
+            aria-label={themePref === "light" ? text.toDark : text.toLight}
+            title={themePref === "light" ? text.toDark : text.toLight}
             onClick={toggleTheme}
           >
-            <span aria-hidden="true">{resolvedTheme === "light" ? "☾" : "☀"}</span>
+            <span aria-hidden="true">{themePref === "light" ? "☾" : "☀"}</span>
           </button>
           <div className="locale-switch" role="group" aria-label={text.languageLabel}>
             <button type="button" lang="ru" aria-label="Русский" aria-pressed={language === "ru"} onClick={() => setLanguage("ru")}>RU</button>

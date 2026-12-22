@@ -11,12 +11,12 @@ function memoryStorage(initial = {}) {
 }
 
 test("returns safe defaults when nothing is stored or stored data is damaged", () => {
-  assert.deepEqual(loadPrefs(memoryStorage()), { language: "ru", sign: null, theme: "system" });
+  assert.deepEqual(loadPrefs(memoryStorage()), { language: "ru", sign: null, theme: "dark" });
   assert.deepEqual(loadPrefs(memoryStorage({ "horoscope.prefs": "{ not json" })), {
-    language: "ru", sign: null, theme: "system",
+    language: "ru", sign: null, theme: "dark",
   });
   assert.deepEqual(loadPrefs(memoryStorage({ "horoscope.prefs": '"just a string"' })), {
-    language: "ru", sign: null, theme: "system",
+    language: "ru", sign: null, theme: "dark",
   });
 });
 
@@ -27,13 +27,13 @@ test("drops unknown values but keeps the known ones", () => {
   });
   assert.deepEqual(loadPrefs(memoryStorage({ "horoscope.prefs": JSON.stringify({
     language: "fr", sign: "ophiuchus", theme: "neon",
-  }) })), { language: "ru", sign: null, theme: "system" });
+  }) })), { language: "ru", sign: null, theme: "dark" });
 });
 
 test("merges patches without losing earlier fields", () => {
   const storage = memoryStorage();
   savePrefs(storage, { language: "en" });
-  assert.deepEqual(loadPrefs(storage), { language: "en", sign: null, theme: "system" });
+  assert.deepEqual(loadPrefs(storage), { language: "en", sign: null, theme: "dark" });
   savePrefs(storage, { sign: "leo", theme: "light" });
   assert.deepEqual(loadPrefs(storage), { language: "en", sign: "leo", theme: "light" });
   savePrefs(storage, { sign: null });
