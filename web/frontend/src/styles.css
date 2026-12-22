@@ -25,6 +25,18 @@ button { cursor: pointer; }
   outline-offset: 4px;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .zodiac-page {
   min-height: 100vh;
   background:
@@ -39,7 +51,7 @@ button { cursor: pointer; }
   align-items: center;
   gap: 1rem;
   width: min(100% - 3rem, 76rem);
-  min-height: 4.875rem;
+  min-height: 4rem;
   margin-inline: auto;
   border-bottom: 1px solid var(--line);
 }
@@ -86,7 +98,7 @@ button { cursor: pointer; }
 .zodiac-main {
   width: min(100% - 3rem, 64rem);
   margin-inline: auto;
-  padding-block: 2.75rem 4rem;
+  padding-block: 1rem 3rem;
 }
 
 .zodiac-hero { text-align: center; }
@@ -102,84 +114,87 @@ button { cursor: pointer; }
 
 .zodiac-hero h1 {
   margin: .2rem 0 0;
-  font: normal clamp(3.75rem, 12vw, 8rem)/1.02 var(--serif);
+  font: normal clamp(2.5rem, 9vw, 5.5rem)/1.02 var(--serif);
   letter-spacing: -.065em;
 }
 
 .sign-wheel {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto;
-  align-items: center;
-  gap: clamp(.25rem, 1.8vw, 1.75rem);
+  --radius: clamp(8.5rem, min(16vw, 22vh), 13rem);
+  --current-size: clamp(4rem, min(8.5vw, 13vh), 7rem);
+  --turn-time: .48s;
   width: min(100%, 46rem);
-  min-height: 13.75rem;
-  margin: 1.5rem auto 0;
+  margin: .5rem auto 0;
 }
 
-.sign-wheel::before,
-.sign-wheel::after {
+.wheel-stage {
+  position: relative;
+  height: calc(var(--radius) * .69 + var(--current-size) / 2 + 1rem);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, #000 88%, transparent);
+}
+
+.wheel-ring {
   position: absolute;
-  z-index: -1;
-  inset: 18% 5% auto;
-  height: 66%;
+  bottom: calc(var(--radius) * -1.31);
+  left: 50%;
+  width: calc(var(--radius) * 2);
+  height: calc(var(--radius) * 2);
+  transform: translateX(-50%) rotate(calc(var(--turn) * -30deg));
+  transition: transform var(--turn-time) cubic-bezier(.22, .61, .36, 1);
+}
+
+.wheel-ring::before,
+.wheel-ring::after {
+  position: absolute;
+  inset: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
   content: "";
-  pointer-events: none;
 }
 
-.sign-wheel::after {
-  inset: 24% 10% auto;
-  height: 54%;
+.wheel-ring::after {
+  inset: calc(var(--radius) / 5);
   border-style: dotted;
 }
 
-.wheel-arrow {
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0 0 .19em;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #211b36;
-  color: #fbecd2;
-  font: 1.8rem/1 var(--serif);
-}
-
-.wheel-arrow:hover,
-.adjacent-sign:hover .sign-emblem {
-  border-color: var(--gold);
-  background-color: #3c3255;
-}
-
-.adjacent-sign,
-.current-sign {
-  display: grid;
-  justify-items: center;
-  gap: .6rem;
+.wheel-node {
+  --node-size: 1.5rem;
+  position: absolute;
+  top: 50%;
+  left: 50%;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
-  font: normal clamp(.85rem, 2.6vw, 1.15rem)/1.1 var(--serif);
-  overflow-wrap: anywhere;
+  transform-origin: 0 0;
+  transform:
+    rotate(calc(var(--position) * 30deg))
+    translateY(calc(var(--radius) * -1))
+    rotate(calc((var(--turn) - var(--position)) * 30deg))
+    translate(-50%, -50%);
+  transition:
+    transform var(--turn-time) cubic-bezier(.22, .61, .36, 1),
+    opacity var(--turn-time);
 }
 
-.adjacent-sign { transform: translateY(1.05rem); }
-
-.current-sign {
-  color: #fcf4ff;
-  font-size: clamp(1.1rem, 4vw, 2rem);
-}
+.wheel-node[data-distance="0"] { --node-size: var(--current-size); cursor: default; }
+.wheel-node[data-distance="1"] { --node-size: clamp(2.5rem, 5.4vw, 3.9rem); }
+.wheel-node[data-distance="2"] { --node-size: clamp(1.75rem, 3.6vw, 2.6rem); opacity: .5; }
+.wheel-node[data-distance="3"] { opacity: 0; }
+.wheel-node[data-distance="4"] { visibility: hidden; }
 
 .sign-emblem {
   position: relative;
-  width: min(100%, 5.2rem);
+  display: block;
+  width: var(--node-size);
   aspect-ratio: 1;
   border: 1px solid #ccbbf078;
   border-radius: 50%;
   background: radial-gradient(circle at 45% 37%, #504469, #281f40 67%);
+  transition:
+    width var(--turn-time) cubic-bezier(.22, .61, .36, 1),
+    border-color var(--turn-time),
+    box-shadow var(--turn-time);
 }
 
 .sign-emblem img {
@@ -191,55 +206,106 @@ button { cursor: pointer; }
   object-fit: cover;
 }
 
-.current-sign .sign-emblem {
-  width: min(100%, 8.6rem);
+.wheel-node[data-distance="0"] .sign-emblem {
   border-color: #f3d9a8b8;
   background: radial-gradient(circle at 45% 38%, #766095, #35284d 64%, #251d3c);
   box-shadow: 0 0 0 .38rem #e8d0f111, 0 0 3rem #ad7ada54, inset 0 0 1.75rem #e4c1fb2c;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+.wheel-node:not([data-distance="0"]):hover .sign-emblem {
+  border-color: var(--gold);
+  background-color: #3c3255;
+}
+
+.wheel-node-name {
+  position: absolute;
+  top: calc(100% + .2rem);
+  left: 50%;
+  visibility: hidden;
+  color: var(--muted);
+  font: normal .78rem/1.1 var(--serif);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-ring,
+  .wheel-node,
   .sign-emblem {
-    animation: orbit-arrival .32s ease-out both;
-    transform-origin: 50% 175%;
+    transition: none;
   }
 }
 
-@keyframes orbit-arrival {
-  from {
-    opacity: .48;
-    transform: rotate(12deg);
-  }
+.wheel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.4rem, 1.6vw, 1rem);
+  margin-top: .5rem;
+}
 
-  to {
-    opacity: 1;
-    transform: rotate(0);
-  }
+.wheel-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: .4rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background: #211b36;
+  color: #fbecd2;
+  font: normal clamp(.9rem, 2.2vw, 1.15rem)/1.1 var(--serif);
+  white-space: nowrap;
+}
+
+.wheel-arrow:hover {
+  border-color: var(--gold);
+  background-color: #3c3255;
+}
+
+.wheel-arrow-glyph {
+  color: var(--gold);
+  font: 1.5rem/.7 var(--serif);
 }
 
 .sign-picker {
+  position: relative;
   display: inline-flex;
-  gap: .65rem;
-  align-items: center;
-  color: var(--muted);
-  font-size: .88rem;
 }
 
-.sign-picker select,
-.forecast-status button {
+.sign-picker select {
+  appearance: none;
   min-height: 2.75rem;
-  padding: .45rem .8rem;
+  padding: .35rem 2.3rem .35rem 1.3rem;
   border: 1px solid var(--line);
-  border-radius: .55rem;
+  border-radius: 2rem;
   background: #29203f;
-  color: #fff5ff;
+  color: #fcf4ff;
+  font: normal clamp(1.15rem, 3vw, 1.6rem)/1.1 var(--serif);
+  white-space: nowrap;
+}
+
+.sign-picker::after {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  width: .5rem;
+  height: .5rem;
+  margin-top: -.4rem;
+  border: solid var(--gold);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: "";
+  pointer-events: none;
 }
 
 .forecast-panel {
   min-width: 0;
   min-height: 11rem;
-  margin-top: 2.65rem;
-  padding: clamp(1.2rem, 4.8vw, 2.75rem);
+  margin-top: 1.25rem;
+  padding: clamp(1.1rem, 3.4vw, 2rem);
   border: 1px solid var(--line);
   border-radius: 1.25rem;
   background: #1d192dcf;
@@ -250,9 +316,9 @@ button { cursor: pointer; }
   align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: .75rem 1rem;
+  gap: .6rem 1rem;
   border-bottom: 1px solid var(--line);
-  padding-bottom: 1rem;
+  padding-bottom: .8rem;
 }
 
 .forecast-heading h2 {
@@ -278,15 +344,48 @@ button { cursor: pointer; }
 }
 
 .forecast-body { white-space: pre-line; }
+
+.forecast-status button,
+.forecast-notice button {
+  min-height: 2.25rem;
+  padding: .35rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: #29203f;
+  color: #fff5ff;
+}
+
 .forecast-status button { margin-top: 1rem; }
+
+.forecast-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  margin-top: .9rem;
+  padding: .55rem .65rem .55rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: #2a2240;
+  color: var(--gold);
+  font-size: .9rem;
+}
+
+.forecast-notice p {
+  margin: 0;
+}
 
 @media (max-width: 600px) {
   .site-header,
   .zodiac-main { width: calc(100% - 2rem); }
 
-  .site-header { min-height: 4.15rem; }
-  .zodiac-main { padding-top: 2rem; }
-  .sign-wheel { min-height: 10.65rem; }
-  .wheel-arrow { width: 2.4rem; height: 2.75rem; }
-  .forecast-panel { margin-top: 2rem; }
+  .site-header { min-height: 3.75rem; }
+  .zodiac-main { padding-block: 1rem 2rem; }
+  .forecast-panel { margin-top: 1.25rem; }
+  .forecast-heading h2 { font-size: 1.5rem; }
+  .forecast-date { font-size: .85rem; }
+  .forecast-body { line-height: 1.65; }
+  .wheel-node[data-distance="1"] .wheel-node-name { visibility: visible; }
+  .wheel-arrow-name { display: none; }
+  .wheel-arrow { padding-inline: .75rem; }
 }

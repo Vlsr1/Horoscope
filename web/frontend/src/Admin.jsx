@@ -9,6 +9,19 @@ const sections = [
   { id: "stats", label: "Статистика", endpoint: "/stats" },
 ];
 
+const reasonLabels = {
+  not_configured: "DeepSeek не настроен",
+  authentication: "Ошибка авторизации DeepSeek",
+  unavailable: "DeepSeek недоступен",
+  timeout: "Истекло время запроса",
+  request_failed: "Запрос не выполнен",
+  invalid_response: "Ответ модели не прошёл проверку",
+  generation_error: "Ошибка генерации",
+  storage_error: "Ошибка сохранения",
+  already_published: "Прогноз уже опубликован",
+  date_changed: "Дата изменилась во время генерации",
+};
+
 function errorText(error) {
   if (error.code === "master_key_required") {
     return "Для сохранения API-ключа задайте DEEPSEEK_SETTINGS_MASTER_KEY в локальном .env и перезапустите Backend.";
@@ -87,7 +100,7 @@ function Stats({ lastGeneration }) {
       <dt>Дата прогноза по Москве</dt><dd><time dateTime={forecastDate}>{forecastDate}</time></dd>
       <dt>Число попыток</dt><dd>{attempts}</dd>
       <dt>Результат</dt><dd>{kindLabel}</dd>
-      {reason && <><dt>Код причины</dt><dd>{reason}</dd></>}
+      {reason && <><dt>Причина</dt><dd>{reasonLabels[reason] ? reasonLabels[reason] + " (" + reason + ")" : reason}</dd></>}
     </dl>
   );
 }

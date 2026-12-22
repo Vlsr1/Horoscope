@@ -125,6 +125,104 @@ test("cancels the in-flight request when the forecast view is detached", async (
   assert.deepEqual(received, []);
 });
 
+const shownPrevious = { kind: "ready", forecastDate: previous.forecastDate, isFallback: true, horoscopes };
+
+test("keeps the shown forecast with a stale flag when a later refresh fails", async () => {
+  const page = new EventTarget();
+  page.visibilityState = "visible";
+  const today = { ...previous, forecastDate: "2026-12-16", isFallback: false };
+  let requests = 0;
+  const received = [];
+  const stop = watchForecast({
+    page,
+    fetcher: async () => {
+      requests += 1;
+      if (requests === 2) {
+        throw new TypeError("Network unavailable");
+      }
+      return Response.json(requests === 1 ? previous : today);
+    },
+    onUpdate: (forecast) => received.push(forecast),
+  });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  try {
+    await settle();
+    page.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    assert.deepEqual(received, [shownPrevious, { ...shownPrevious, stale: true }]);
+    page.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    assert.deepEqual(received[2], { kind: "ready", forecastDate: "2026-12-16", isFallback: false, horoscopes });
+  } finally {
+    stop();
+  }
+});
+
+test("reports an error when the first request fails and nothing has been shown", async () => {
+  const page = new EventTarget();
+  page.visibilityState = "visible";
+  const received = [];
+  const stop = watchForecast({
+    page,
+    fetcher: async () => { throw new TypeError("Network unavailable"); },
+    onUpdate: (forecast) => received.push(forecast),
+  });
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(received, [{ kind: "error" }]);
+  } finally {
+    stop();
+  }
+});
+
+test("keeps a forecast passed to a new watcher when its first request fails", async () => {
+  const page = new EventTarget();
+  page.visibilityState = "visible";
+  const received = [];
+  const stop = watchForecast({
+    page,
+    initial: shownPrevious,
+    fetcher: async () => Response.json({}, { status: 503 }),
+    onUpdate: (forecast) => received.push(forecast),
+  });
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(received, [{ ...shownPrevious, stale: true }]);
+  } finally {
+    stop();
+  }
+});
+
+test("replaces the shown forecast when the server reports no publication", async () => {
+  const page = new EventTarget();
+  page.visibilityState = "visible";
+  let requests = 0;
+  const received = [];
+  const stop = watchForecast({
+    page,
+    fetcher: async (url) => {
+      requests += 1;
+      if (requests === 1) {
+        return Response.json(previous);
+      }
+      if (url === "/api/status") {
+        return Response.json({ generationStatus: "generating", forecastDate: null });
+      }
+      return Response.json({}, { status: 404 });
+    },
+    onUpdate: (forecast) => received.push(forecast),
+  });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  try {
+    await settle();
+    page.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    assert.deepEqual(received, [shownPrevious, { kind: "generating" }]);
+  } finally {
+    stop();
+  }
+});
+
 test("refreshes the visible tab every minute without restarting the watcher", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   const page = new EventTarget();

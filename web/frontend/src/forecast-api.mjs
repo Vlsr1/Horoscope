@@ -47,9 +47,10 @@ export async function loadForecast({ signal, fetcher = globalThis.fetch } = {}) 
   return { kind: "ready", forecastDate, isFallback, horoscopes };
 }
 
-export function watchForecast({ onUpdate, page = document, fetcher }) {
+export function watchForecast({ onUpdate, page = document, fetcher, initial = null }) {
   const controller = new AbortController();
   let loading = false;
+  let shown = initial?.kind === "ready" ? initial : null;
 
   async function refresh() {
     if (loading || page.visibilityState !== "visible") {
@@ -61,12 +62,16 @@ export function watchForecast({ onUpdate, page = document, fetcher }) {
     try {
       result = await loadForecast({ signal: controller.signal, fetcher });
     } catch {
-      result = { kind: "error" };
+      // Keep the forecast the visitor is reading; only a failure before any forecast is an error state.
+      result = shown ? { ...shown, stale: true } : { kind: "error" };
     } finally {
       loading = false;
     }
 
     if (!controller.signal.aborted) {
+      if (result.kind === "ready" && !result.stale) {
+        shown = result;
+      }
       onUpdate(result);
     }
   }
