@@ -1,22 +1,36 @@
 import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 function currentPath() {
   return window.location.pathname;
+}
+
+// Page swaps run inside a View Transition when the browser supports it
+// and the visitor has not asked for reduced motion.
+function withViewTransition(render) {
+  if (typeof document.startViewTransition === "function" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.startViewTransition(() => flushSync(render));
+    return;
+  }
+  render();
 }
 
 export function navigate(path) {
   if (path === currentPath()) {
     return;
   }
-  window.history.pushState({}, "", path);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  withViewTransition(() => {
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
   window.scrollTo(0, 0);
 }
 
 export function useRoute() {
   const [path, setPath] = useState(currentPath);
   useEffect(() => {
-    const update = () => setPath(currentPath());
+    const update = () => withViewTransition(() => setPath(currentPath()));
     window.addEventListener("popstate", update);
     return () => window.removeEventListener("popstate", update);
   }, []);

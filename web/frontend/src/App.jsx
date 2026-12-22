@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import About from "./About.jsx";
 import History from "./History.jsx";
 import HistoryDay from "./HistoryDay.jsx";
 import Home from "./Home.jsx";
+import { loadPrefs, savePrefs } from "./prefs.mjs";
 import { Link, useRoute } from "./router.jsx";
 import "./styles.css";
 
@@ -25,6 +26,9 @@ const copy = {
     notFoundHeading: "Страница не найдена",
     notFoundText: "Такой страницы нет. Вернитесь на главную.",
     backHome: "На главную",
+    offline: "Нет соединения — показан последний загруженный прогноз.",
+    toLight: "Включить светлую тему",
+    toDark: "Включить тёмную тему",
   },
   en: {
     navLabel: "Site sections",
@@ -44,12 +48,22 @@ const copy = {
     notFoundHeading: "Page not found",
     notFoundText: "This page does not exist. Head back to the home page.",
     backHome: "Home",
+    offline: "You are offline — showing the last loaded forecast.",
+    toLight: "Switch to the light theme",
+    toDark: "Switch to the dark theme",
   },
 };
 
+function systemTheme() {
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
 export default function App() {
   const path = useRoute();
-  const [language, setLanguage] = useState("ru");
+  const initial = useRef(loadPrefs());
+  const [language, setLanguageState] = useState(initial.current.language);
+  const [themePref, setThemePref] = useState(initial.current.theme);
+  const [offline, setOffline] = useState(() => !navigator.onLine);
   const text = copy[language];
   const dayMatch = /^\/history\/(\d{4}-\d{2}-\d{2})$/.exec(path);
   const pageKey = dayMatch?.[1] !== undefined ? "historyDay"
@@ -57,6 +71,7 @@ export default function App() {
     : path === "/about" ? "about"
     : path === "/" ? "home"
     : "notFound";
+  const resolvedTheme = themePref === "system" ? systemTheme() : themePref;
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -64,6 +79,50 @@ export default function App() {
     document.title = title;
     document.querySelector('meta[name="description"]').content = description;
   }, [language, pageKey, text]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme;
+    document.querySelector('meta[name="theme-color"]').content = resolvedTheme === "light" ? "#f5f2fb" : "#111120";
+    if (themePref !== "system") {
+      return undefined;
+    }
+    // While following the system theme, keep repainting when the system switches.
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const follow = () => { document.documentElement.dataset.theme = systemTheme(); };
+    media.addEventListener("change", follow);
+    return () => media.removeEventListener("change", follow);
+  }, [resolvedTheme, themePref]);
+
+  useEffect(() => {
+    const goOnline = () => setOffline(false);
+    const goOffline = () => setOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  // Moving between pages hands focus to the new page heading.
+  const previousPage = useRef(null);
+  useEffect(() => {
+    if (previousPage.current !== null && previousPage.current !== pageKey) {
+      document.querySelector("main h1")?.focus({ preventScroll: true });
+    }
+    previousPage.current = pageKey;
+  }, [pageKey]);
+
+  function setLanguage(next) {
+    setLanguageState(next);
+    savePrefs(undefined, { language: next });
+  }
+
+  function toggleTheme() {
+    const next = resolvedTheme === "light" ? "dark" : "light";
+    setThemePref(next);
+    savePrefs(undefined, { theme: next });
+  }
 
   return (
     <div className="zodiac-page">
@@ -80,11 +139,23 @@ export default function App() {
             </Link>
           ))}
         </nav>
-        <div className="locale-switch" role="group" aria-label={text.languageLabel}>
-          <button type="button" lang="ru" aria-label="Русский" aria-pressed={language === "ru"} onClick={() => setLanguage("ru")}>RU</button>
-          <button type="button" lang="en" aria-label="English" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={resolvedTheme === "light" ? text.toDark : text.toLight}
+            title={resolvedTheme === "light" ? text.toDark : text.toLight}
+            onClick={toggleTheme}
+          >
+            <span aria-hidden="true">{resolvedTheme === "light" ? "☾" : "☀"}</span>
+          </button>
+          <div className="locale-switch" role="group" aria-label={text.languageLabel}>
+            <button type="button" lang="ru" aria-label="Русский" aria-pressed={language === "ru"} onClick={() => setLanguage("ru")}>RU</button>
+            <button type="button" lang="en" aria-label="English" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
+          </div>
         </div>
       </header>
+      {offline && <p className="offline-banner" role="status">{text.offline}</p>}
 
       <main className="zodiac-main">
         {pageKey === "home" && <Home language={language} />}
@@ -93,7 +164,7 @@ export default function App() {
         {pageKey === "about" && <About language={language} />}
         {pageKey === "notFound" && (
           <section className="page-section">
-            <h1 className="page-heading">{text.notFoundHeading}</h1>
+            <h1 className="page-heading" tabIndex={-1}>{text.notFoundHeading}</h1>
             <p className="page-lead">{text.notFoundText}</p>
             <p className="page-actions"><Link className="page-link" to="/">{text.backHome}</Link></p>
           </section>

@@ -31,7 +31,7 @@ export default function About({ language }) {
   return (
     <section className="page-section" aria-labelledby="about-title">
       <p className="hero-description">Horoscope</p>
-      <h1 id="about-title" className="page-heading">{text.heading}</h1>
+      <h1 id="about-title" className="page-heading" tabIndex={-1}>{text.heading}</h1>
       <div className="about-prose">
         <p className="page-lead">{text.lead}</p>
         {text.paragraphs.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
