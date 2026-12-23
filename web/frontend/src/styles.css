@@ -864,6 +864,175 @@ a.calendar-day:hover {
   line-height: 1.6;
 }
 
+/* Forecast meta: the Moon, listening and the Telegram link */
+.forecast-meta a.share-button { text-decoration: none; }
+
+.moon-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.45;
+}
+
+.moon-disc {
+  fill: var(--chip);
+  stroke: var(--line);
+}
+
+.moon-lit { fill: var(--gold); }
+
+/* Earlier published days for the sign on screen */
+.earlier-days {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.earlier-days a {
+  padding: .3rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color .2s, background-color .2s;
+}
+
+.earlier-days a:hover {
+  border-color: var(--gold);
+  background: var(--control-hover);
+}
+
+/* All signs page */
+.publication-note {
+  margin: 1rem 0 0;
+  color: var(--gold);
+  font-size: .95rem;
+}
+
+.element-anchors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+.element-anchors a {
+  padding: .3rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--chip);
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .2s, background-color .2s;
+}
+
+.element-anchors a:hover {
+  border-color: var(--gold);
+  background: var(--control-hover);
+}
+
+.element-group {
+  scroll-margin-top: 1rem;
+}
+
+.element-group .sign-cards { margin-top: 1rem; }
+
+.sign-card-compact {
+  justify-items: start;
+  text-align: left;
+}
+
+.sign-card-compact .sign-emblem { width: 3.2rem; }
+
+.sign-card-compact h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sign-card-compact h3 a:hover { color: var(--gold); }
+
+.sign-card-compact details { width: 100%; }
+
+.sign-card-compact summary {
+  color: var(--gold);
+  font-size: .9rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.sign-card-compact summary::-webkit-details-marker { display: none; }
+.sign-card-compact summary::before { content: "+ "; }
+.sign-card-compact details[open] summary::before { content: "− "; }
+.sign-card-compact details[open] summary { margin-bottom: .2rem; }
+
+/* Sign finder on the About page */
+.sign-finder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.1rem;
+}
+
+.sign-finder label {
+  display: grid;
+  gap: .4rem;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.sign-finder select {
+  min-height: 2.75rem;
+  padding: .35rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background-color: var(--control);
+  color: var(--text);
+  font: normal 1rem/1.2 var(--serif);
+}
+
+.sign-finder-note {
+  margin: .6rem 0 0;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.sign-finder-result {
+  justify-items: center;
+  margin-top: 1.1rem;
+  text-align: center;
+}
+
+.sign-finder-result .sign-emblem { width: 4.5rem; }
+
+.sign-finder-result .page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .6rem;
+}
+
+/* Day page: the date and the share button share one row */
+.page-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+}
+
+.page-heading-row .share-button { margin-top: .55rem; }
+
 @media (max-width: 600px) {
   .site-header,
   .zodiac-main { width: calc(100% - 2rem); }

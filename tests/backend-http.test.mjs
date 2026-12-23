@@ -31,7 +31,7 @@ test("serves the same publication through both forecast endpoints while generati
   });
   assert.equal((await request("/api/horoscopes")).status, 404);
   assert.deepEqual((await request("/api/status")).body, {
-    requestedDate: "2026-12-16", forecastDate: null, isFallback: false, generationStatus,
+    requestedDate: "2026-12-16", forecastDate: null, isFallback: false, generationStatus, botUsername: null,
   });
   await writeFile(join(temp.path, "prognoz_2026-12-15.json"), fixture);
   const all = await request("/api/horoscopes");
@@ -47,6 +47,12 @@ test("serves the same publication through both forecast endpoints while generati
   });
   await writeFile(join(temp.path, "prognoz_2026-12-16.json"), fixture);
   assert.equal((await request("/api/horoscopes")).body.isFallback, false);
+});
+
+test("names the Telegram bot in the status only when it is configured", async (t) => {
+  await using temp = await mkdtempDisposable(join(tmpdir(), "horoscope-bot-link-"));
+  const request = await start(t, { publishedDirectory: temp.path, botUsername: "horoscope_demo_bot" });
+  assert.equal((await request("/api/status")).body.botUsername, "horoscope_demo_bot");
 });
 
 test("lists archive dates and serves an archived day while hiding future, missing and damaged files", async (t) => {

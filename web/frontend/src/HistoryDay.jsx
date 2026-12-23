@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { loadArchiveDay } from "./forecast-api.mjs";
 import { formatForecastDate } from "./format.mjs";
+import { shareUrl } from "./share.mjs";
+import { useShare } from "./share.jsx";
 import { signs } from "./signs.mjs";
 import { Link } from "./router.jsx";
 import { SignEmblem } from "./SignEmblem.jsx";
@@ -13,6 +15,8 @@ const copy = {
     retry: "Повторить",
     back: "К списку дат",
     anchors: "Перейти к знаку",
+    share: "Поделиться",
+    shareTitle: "Гороскоп за",
   },
   en: {
     loading: "Loading the collection…",
@@ -21,11 +25,20 @@ const copy = {
     retry: "Try again",
     back: "Back to the date list",
     anchors: "Jump to a sign",
+    share: "Share",
+    shareTitle: "Horoscope for",
   },
 };
 
+// A link may carry #sign-<id>: the page then scrolls to that sign once it has loaded.
+function signFromHash(hash) {
+  const id = /^#sign-([a-z]+)$/.exec(hash ?? "")?.[1];
+  return signs.some((sign) => sign.id === id) ? id : null;
+}
+
 export default function HistoryDay({ language, date }) {
   const text = copy[language];
+  const { note: shareNote, share } = useShare(language);
   const [state, setState] = useState({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -43,12 +56,36 @@ export default function HistoryDay({ language, date }) {
     return () => controller.abort();
   }, [attempt, date]);
 
+  useEffect(() => {
+    if (state.kind !== "ready") {
+      return undefined;
+    }
+    const id = signFromHash(window.location.hash);
+    if (!id) {
+      return undefined;
+    }
+    const card = document.getElementById("sign-" + id);
+    card?.scrollIntoView({ block: "start" });
+    card?.querySelector("h2")?.focus({ preventScroll: true });
+    return undefined;
+  }, [state.kind]);
+
   return (
     <section className="page-section" aria-labelledby="history-day-title">
       <p className="hero-description">Horoscope</p>
-      <h1 id="history-day-title" className="page-heading" tabIndex={-1}>
-        {formatForecastDate(date, language)}
-      </h1>
+      <div className="page-heading-row">
+        <h1 id="history-day-title" className="page-heading" tabIndex={-1}>
+          {formatForecastDate(date, language)}
+        </h1>
+        <button
+          type="button"
+          className="share-button"
+          onClick={() => void share(shareUrl(window.location.href), text.shareTitle + " " + formatForecastDate(date, language))}
+        >
+          {text.share}
+        </button>
+      </div>
+      {shareNote && <p className="share-note" role="status">{shareNote}</p>}
       {state.kind === "loading" && (
         <>
           <p className="visually-hidden" role="status">{text.loading}</p>
@@ -83,7 +120,7 @@ export default function HistoryDay({ language, date }) {
             {signs.map((sign) => (
               <article key={sign.id} id={"sign-" + sign.id} className="sign-card">
                 <SignEmblem sign={sign} />
-                <h2>{sign[language]}</h2>
+                <h2 tabIndex={-1}>{sign[language]}</h2>
                 <p className="forecast-body">{state.horoscopes[sign.id].prognoz[language]}</p>
               </article>
             ))}

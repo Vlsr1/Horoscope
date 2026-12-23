@@ -3,6 +3,7 @@ import About from "./About.jsx";
 import History from "./History.jsx";
 import HistoryDay from "./HistoryDay.jsx";
 import Home from "./Home.jsx";
+import Signs from "./Signs.jsx";
 import { prefetchArchiveList } from "./forecast-api.mjs";
 import { loadPrefs, savePrefs } from "./prefs.mjs";
 import { Link, useRoute } from "./router.jsx";
@@ -14,11 +15,13 @@ const copy = {
     languageLabel: "Язык интерфейса",
     nav: [
       { to: "/", key: "home", label: "Главная" },
+      { to: "/signs", key: "signs", label: "Все знаки" },
       { to: "/history", key: "history", label: "История" },
       { to: "/about", key: "about", label: "О проекте" },
     ],
     titles: {
       home: ["Ежедневный гороскоп · Зодиак", "Ежедневный гороскоп для всех 12 знаков зодиака на русском и английском."],
+      signs: ["Все знаки на сегодня · Зодиак", "Прогнозы для всех 12 знаков зодиака на русском и английском."],
       history: ["История публикаций · Зодиак", "Архив опубликованных гороскопов по датам."],
       historyDay: ["Гороскоп за день · Зодиак", "Опубликованный гороскоп за выбранный день."],
       about: ["О проекте · Зодиак", "Как устроен сайт гороскопов: генерация текстов, публикация и Telegram-бот."],
@@ -36,11 +39,13 @@ const copy = {
     languageLabel: "Interface language",
     nav: [
       { to: "/", key: "home", label: "Home" },
+      { to: "/signs", key: "signs", label: "All signs" },
       { to: "/history", key: "history", label: "History" },
       { to: "/about", key: "about", label: "About" },
     ],
     titles: {
       home: ["Daily horoscope · Zodiac", "Daily horoscope for all 12 zodiac signs in Russian and English."],
+      signs: ["All signs for today · Zodiac", "Forecasts for all 12 zodiac signs in Russian and English."],
       history: ["Publication history · Zodiac", "Archive of published horoscopes by date."],
       historyDay: ["Horoscope for a day · Zodiac", "The horoscope published for the chosen day."],
       about: ["About · Zodiac", "How the horoscope site works: text generation, publication and the Telegram bot."],
@@ -65,6 +70,7 @@ export default function App() {
   const dayMatch = /^\/history\/(\d{4}-\d{2}-\d{2})$/.exec(path);
   const pageKey = dayMatch?.[1] !== undefined ? "historyDay"
     : path === "/history" ? "history"
+    : path === "/signs" ? "signs"
     : path === "/about" ? "about"
     : path === "/" ? "home"
     : "notFound";
@@ -92,10 +98,12 @@ export default function App() {
     };
   }, []);
 
-  // Moving between pages hands focus to the new page heading.
+  // Moving between pages hands focus to the new page heading, unless the link targets one sign
+  // inside the day page: that card takes the focus once it has loaded.
   const previousPage = useRef(null);
   useEffect(() => {
-    if (previousPage.current !== null && previousPage.current !== pageKey) {
+    const targetsSign = /^#sign-[a-z]+$/.test(window.location.hash);
+    if (previousPage.current !== null && previousPage.current !== pageKey && !targetsSign) {
       document.querySelector("main h1")?.focus({ preventScroll: true });
     }
     previousPage.current = pageKey;
@@ -154,6 +162,7 @@ export default function App() {
 
       <main className="zodiac-main">
         {pageKey === "home" && <Home language={language} />}
+        {pageKey === "signs" && <Signs language={language} />}
         {pageKey === "history" && <History language={language} />}
         {pageKey === "historyDay" && <HistoryDay language={language} date={dayMatch[1]} />}
         {pageKey === "about" && <About language={language} />}

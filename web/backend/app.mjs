@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { relative, sep } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { createAdminRouter } from "./routes/admin.mjs";
@@ -11,6 +12,7 @@ import {
   readAvailableForecast,
   signs,
 } from "./services/forecast-store.mjs";
+import { applyPageMeta, originFrom, pageMeta } from "./services/page-meta.mjs";
 import { createPreferencesStore, isPreference } from "./services/preferences-store.mjs";
 
 const preferencesPath = "/api/bot/preferences/:telegramId";
@@ -29,6 +31,7 @@ export function createApp({
   now = () => new Date(),
   getGenerationStatus = () => "idle",
   botToken,
+  botUsername,
   admin,
   frontendDirectory,
 } = {}) {
@@ -81,7 +84,10 @@ export function createApp({
   });
   app.get("/api/status", async (_request, response) => {
     const { requestedDate, forecastDate, isFallback } = await availableForecast();
-    response.json({ requestedDate, forecastDate, isFallback, generationStatus: getGenerationStatus() });
+    // The bot username is public: the site builds its "get it in Telegram" link from it.
+    response.json({
+      requestedDate, forecastDate, isFallback, generationStatus: getGenerationStatus(), botUsername: botUsername ?? null,
+    });
   });
 
   app.use(preferencesPath, (request, response, next) => {
@@ -127,17 +133,19 @@ export function createApp({
       }
       return path === "index.html" || path === "sw.js" ? "no-cache" : "public, max-age=86400";
     };
-    app.get(["/", "/admin", "/about", "/history", "/history/:date"], (_request, response, next) => {
-      response.sendFile("index.html", {
-        root: frontendDirectory,
-        headers: { "Cache-Control": "no-cache" },
-      }, (error) => {
-        if (error?.code === "ENOENT") {
-          next();
-        } else if (error) {
-          next(error);
-        }
-      });
+    const indexPath = join(frontendDirectory, "index.html");
+    app.get(["/", "/signs", "/admin", "/about", "/history", "/history/:date"], async (request, response, next) => {
+      let shell;
+      try {
+        shell = await readFile(indexPath, "utf8");
+      } catch (error) {
+        return error.code === "ENOENT" ? next() : next(error);
+      }
+      response.set("Cache-Control", "no-cache");
+      response.type("html").send(applyPageMeta(shell, pageMeta({
+        path: request.path,
+        search: request.url.slice(request.path.length),
+      }), { origin: originFrom(request.protocol, request.get("host")) }));
     });
     app.use(express.static(frontendDirectory, {
       index: false,

@@ -82,6 +82,28 @@ export function prefetchArchiveList(options) {
   return loadArchiveList(options).catch(() => null);
 }
 
+export async function loadStatus({ signal, fetcher = globalThis.fetch } = {}) {
+  const response = await fetcher("/api/status", { signal, headers: { Accept: "application/json" } });
+  if (!response.ok) {
+    throw new Error("Forecast status API returned HTTP " + response.status);
+  }
+  return response.json();
+}
+
+export function botUsernameFrom(status) {
+  const value = status?.botUsername;
+  return typeof value === "string" && /^[A-Za-z0-9_]{4,32}$/.test(value) ? value : null;
+}
+
+// The Telegram link is a nice-to-have: any problem merely hides it.
+export async function loadBotUsername(options = {}) {
+  try {
+    return botUsernameFrom(await loadStatus(options));
+  } catch {
+    return null;
+  }
+}
+
 export async function loadArchiveDay(date, { signal, fetcher = globalThis.fetch } = {}) {
   if (!validDate(date)) {
     return { kind: "missing" };

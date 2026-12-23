@@ -13,6 +13,14 @@ export function readListenOptions(env = process.env) {
   return { host: env.HOST || "127.0.0.1", port: Number(env.PORT ?? 3000) };
 }
 
+// The bot username is public information: it only builds a link on the site.
+export function readBotUsername(env = process.env) {
+  const value = typeof env.TELEGRAM_BOT_USERNAME === "string"
+    ? env.TELEGRAM_BOT_USERNAME.trim().replace(/^@/, "")
+    : "";
+  return /^[A-Za-z0-9_]{4,32}$/.test(value) ? value : undefined;
+}
+
 export function createBackendRuntime({
   env = process.env,
   dataDirectory = fileURLToPath(new URL("../data/", import.meta.url)),
@@ -48,6 +56,7 @@ export function createBackendRuntime({
       publishedDirectory,
       preferencesFile: join(dataDirectory, "users.json"),
       botToken: env.BOT_BACKEND_TOKEN,
+      botUsername: readBotUsername(env),
       now,
       getGenerationStatus: publication.getGenerationStatus,
       admin: { password: env.ADMIN_PASSWORD, publication, settings },

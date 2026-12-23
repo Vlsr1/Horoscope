@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { watchForecast } from "./forecast-api.mjs";
+import { loadBotUsername, watchForecast } from "./forecast-api.mjs";
+import { forecastCopy } from "./forecast-copy.mjs";
 import { formatForecastDate } from "./format.mjs";
 import { loadPrefs, savePrefs, signFromSearch } from "./prefs.mjs";
+import { shareUrl } from "./share.mjs";
+import { useShare } from "./share.jsx";
+import { useSpeech } from "./use-speech.jsx";
 import { signs } from "./signs.mjs";
 import { shortestStep, signIndex } from "./wheel.mjs";
 import { SignEmblem } from "./SignEmblem.jsx";
+import { MoonPhase } from "./MoonPhase.jsx";
+import EarlierDays from "./EarlierDays.jsx";
 
 const copy = {
   ru: {
@@ -14,20 +20,14 @@ const copy = {
     previous: "Предыдущий знак",
     next: "Следующий знак",
     sign: "Знак зодиака",
-    loading: "Загружаем прогноз…",
-    empty: "Пока без гороскопа) админ скоро это поправит",
-    generating: "Ожидайте, прогноз скоро будет",
-    error: "Error: сайт сломался. Админ уже его чинит. Подождите",
-    stale: "Не удалось обновить прогноз",
-    retry: "Повторить",
     forecast: "Прогноз",
-    publication: "Опубликован",
-    previousPublication: "Предыдущая публикация",
-    timeZone: "МСК",
     share: "Поделиться",
-    copied: "Ссылка скопирована",
-    copyFailed: "Не удалось скопировать ссылку",
     shareTitle: "Ежедневный гороскоп",
+    listen: "Слушать",
+    pause: "Пауза",
+    resume: "Продолжить",
+    stop: "Стоп",
+    telegram: "Получать в Telegram",
   },
   en: {
     title: "Zodiac",
@@ -36,20 +36,14 @@ const copy = {
     previous: "Previous sign",
     next: "Next sign",
     sign: "Zodiac sign",
-    loading: "Loading the forecast…",
-    empty: "No horoscope yet. The admin will fix it soon.",
-    generating: "Please wait, the forecast is on its way.",
-    error: "Error: the site is down. The admin is already fixing it. Please wait.",
-    stale: "Could not refresh the forecast",
-    retry: "Try again",
     forecast: "Forecast",
-    publication: "Published",
-    previousPublication: "Previous publication",
-    timeZone: "MSK",
     share: "Share",
-    copied: "Link copied",
-    copyFailed: "Could not copy the link",
     shareTitle: "Daily horoscope",
+    listen: "Listen",
+    pause: "Pause",
+    resume: "Resume",
+    stop: "Stop",
+    telegram: "Get it in Telegram",
   },
 };
 
@@ -61,12 +55,13 @@ export default function Home({ language }) {
     : Math.floor(Math.random() * signs.length));
   const [forecast, setForecast] = useState({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [shareNote, setShareNote] = useState(null);
+  const [botUsername, setBotUsername] = useState(null);
   const forecastHeading = useRef(null);
   const shownForecast = useRef(null);
-  const shareTimer = useRef(null);
   const pendingFocus = useRef(false);
-  const text = copy[language];
+  const text = { ...copy[language], ...forecastCopy[language] };
+  const { note: shareNote, share } = useShare(language);
+  const speech = useSpeech();
   const index = signIndex(turn);
   const current = signs[index];
   const previous = signs[signIndex(turn - 1)];
@@ -81,7 +76,16 @@ export default function Home({ language }) {
     },
   }), [attempt]);
 
-  useEffect(() => () => clearTimeout(shareTimer.current), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadBotUsername({ signal: controller.signal }).then((username) => {
+      if (!controller.signal.aborted) setBotUsername(username);
+    });
+    return () => controller.abort();
+  }, []);
+
+  // Switching the sign stops the reading of the previous one.
+  useEffect(() => () => speech.stop(), [current.id]);
 
   // Keyboard wheel moves hand focus to the sign that just became current.
   useEffect(() => {
@@ -120,29 +124,11 @@ export default function Home({ language }) {
     setAttempt((count) => count + 1);
   }
 
-  function noteShare(value) {
-    setShareNote(value);
-    clearTimeout(shareTimer.current);
-    shareTimer.current = setTimeout(() => setShareNote(null), 2600);
+  function shareForecast() {
+    void share(shareUrl(window.location.href, { sign: current.id }), text.shareTitle);
   }
 
-  async function shareForecast() {
-    const url = new URL(window.location.href);
-    url.search = "";
-    url.searchParams.set("sign", current.id);
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: text.shareTitle, url: url.href });
-        return;
-      }
-      await navigator.clipboard.writeText(url.href);
-      noteShare(text.copied);
-    } catch (error) {
-      if (error?.name !== "AbortError") {
-        noteShare(text.copyFailed);
-      }
-    }
-  }
+  const speechLabel = { idle: text.listen, speaking: text.pause, paused: text.resume }[speech.status];
 
   return (
     <>
@@ -206,7 +192,28 @@ export default function Home({ language }) {
                 <span> · </span>
                 <time dateTime={forecast.forecastDate}>{formatForecastDate(forecast.forecastDate, language)} ({text.timeZone})</time>
               </p>
+              <MoonPhase language={language} />
               <button type="button" className="share-button" onClick={shareForecast}>{text.share}</button>
+              {speech.supported && (
+                <>
+                  <button
+                    type="button"
+                    className="share-button"
+                    aria-pressed={speech.status !== "idle"}
+                    onClick={() => speech.toggle(forecast.horoscopes[current.id].prognoz[language], language)}
+                  >
+                    {speechLabel}
+                  </button>
+                  {speech.status !== "idle" && (
+                    <button type="button" className="share-button" onClick={speech.stop}>{text.stop}</button>
+                  )}
+                </>
+              )}
+              {botUsername && (
+                <a className="share-button" href={"https://t.me/" + botUsername} target="_blank" rel="noopener noreferrer">
+                  {text.telegram}
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -235,6 +242,9 @@ export default function Home({ language }) {
           </div>
         )}
       </article>
+      {forecast.kind === "ready" && (
+        <EarlierDays language={language} signId={current.id} forecastDate={forecast.forecastDate} />
+      )}
     </>
   );
 }

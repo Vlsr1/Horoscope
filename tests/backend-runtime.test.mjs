@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import cron from "node-cron";
-import { createBackendRuntime, readListenOptions } from "../web/backend/runtime.mjs";
+import { createBackendRuntime, readBotUsername, readListenOptions } from "../web/backend/runtime.mjs";
 import { readAvailableForecast } from "../web/backend/services/forecast-store.mjs";
 
 const fixture = await readFile(new URL("./fixtures/forecast-example.json", import.meta.url), "utf8");
@@ -16,6 +16,15 @@ test("local startup uses loopback while Compose can set the internal listening a
   assert.deepEqual(readListenOptions({ HOST: "0.0.0.0", PORT: "3000" }), {
     host: "0.0.0.0", port: 3000,
   });
+});
+
+test("the bot username comes from the environment and must look like a Telegram username", () => {
+  assert.equal(readBotUsername({ TELEGRAM_BOT_USERNAME: "horoscope_demo_bot" }), "horoscope_demo_bot");
+  assert.equal(readBotUsername({ TELEGRAM_BOT_USERNAME: " @horoscope_demo_bot " }), "horoscope_demo_bot");
+  assert.equal(readBotUsername({}), undefined);
+  for (const value of ["t.me/bot", "has space", "ab", "x".repeat(33), "@"]) {
+    assert.equal(readBotUsername({ TELEGRAM_BOT_USERNAME: value }), undefined, value);
+  }
 });
 
 test("the runtime uses node-cron for Moscow noon and publishes the startup result through the real store", async () => {
@@ -64,7 +73,31 @@ test("a local Backend startup without credentials never calls DeepSeek", async (
     const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/status");
     assert.deepEqual(await response.json(), {
       requestedDate: "2026-12-17", forecastDate: null, isFallback: false, generationStatus: "failed",
+      botUsername: null,
     });
+  } finally {
+    await schedule.stop();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("a configured bot username reaches the public status", async () => {
+  await using data = await mkdtempDisposable(join(tmpdir(), "horoscope-bot-username-"));
+  const runtime = createBackendRuntime({
+    env: { TELEGRAM_BOT_USERNAME: "demo_bot" },
+    dataDirectory: data.path,
+    now,
+    schedule: () => ({ stop() {} }),
+    fetcher: async () => { throw new Error("Unexpected request"); },
+  });
+  const server = runtime.app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  let schedule;
+  try {
+    schedule = runtime.startScheduling();
+    await schedule.startup;
+    const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/status");
+    assert.equal((await response.json()).botUsername, "demo_bot");
   } finally {
     await schedule.stop();
     await new Promise((resolve) => server.close(resolve));
