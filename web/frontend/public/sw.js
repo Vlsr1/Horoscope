@@ -19,10 +19,10 @@ function plan(url, destination) {
   return cacheFirstPaths.some((prefix) => pathname.startsWith(prefix)) ? "cache-first" : "never";
 }
 
-async function networkFirst(request, cache) {
-  let response;
+async function networkFirst(request, { fallback } = {}) {
+  const cache = await caches.open(version);
   try {
-    response = await fetch(request);
+    const response = await fetch(request);
     if (response.ok) {
       cache.put(request, response.clone());
     }
@@ -32,21 +32,33 @@ async function networkFirst(request, cache) {
     if (stored) {
       return stored;
     }
+    if (fallback) {
+      // A graceful page instead of a browser error when even the shell is missing.
+      return new Response(fallback, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
     throw new Error("offline and not cached");
   }
 }
 
-async function cacheFirst(request, cache) {
+async function cacheFirst(request) {
+  const cache = await caches.open(version);
   const stored = await cache.match(request);
   if (stored) {
     return stored;
   }
-  cache.put(request, (await fetch(request)).clone());
-  return cache.match(request);
+  const response = await fetch(request);
+  cache.put(request, response.clone());
+  return response;
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(version).then((cache) => cache.add("/")).catch(() => {}));
+  event.waitUntil((async () => {
+    const cache = await caches.open(version);
+    const shell = await fetch("/", { cache: "no-cache" }).catch(() => null);
+    if (shell?.ok) {
+      await cache.put("/", shell);
+    }
+  })());
   self.skipWaiting();
 });
 
@@ -61,6 +73,8 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+const offlinePage = "<!doctype html><html lang=\"ru\"><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Horoscope</title><p style=\"font: 16px system-ui; padding: 2rem\">Нет соединения. Откройте страницу ещё раз, когда сеть появится — последний загруженный прогноз вернётся сам.</p>";
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin || event.request.method !== "GET") {
@@ -70,8 +84,7 @@ self.addEventListener("fetch", (event) => {
   if (strategy === "never") {
     return;
   }
-  const cache = caches.open(version);
   event.respondWith(strategy === "cache-first"
-    ? cacheFirst(event.request, cache)
-    : networkFirst(event.request, cache));
+    ? cacheFirst(event.request)
+    : networkFirst(event.request, event.request.destination === "document" ? { fallback: offlinePage } : {}));
 });
