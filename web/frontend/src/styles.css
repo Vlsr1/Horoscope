@@ -331,9 +331,13 @@ button:not(:disabled):not(.wheel-node):active {
   --radius: clamp(8.5rem, min(16vw, 22vh), 13rem);
   --current-size: clamp(4rem, min(8.5vw, 13vh), 7rem);
   --turn-time: .48s;
+  position: relative;
   width: min(100%, 46rem);
   margin: .5rem auto 0;
+  touch-action: pan-y;
 }
+
+.sign-wheel > .wheel-stage { z-index: 1; }
 
 .wheel-stage {
   position: relative;
@@ -349,8 +353,20 @@ button:not(:disabled):not(.wheel-node):active {
   left: 50%;
   width: calc(var(--radius) * 2);
   height: calc(var(--radius) * 2);
-  transform: translateX(-50%) rotate(calc(var(--turn) * -30deg));
+  transform: translateX(-50%) rotate(calc(var(--turn) * -30deg + var(--drag, 0deg)));
   transition: transform var(--turn-time) cubic-bezier(.22, .61, .36, 1);
+}
+
+.wheel-ring[style*="--dragging"] {
+  transition: none;
+}
+
+.starfield {
+  position: absolute;
+  inset: -3rem 0 0;
+  width: 100%;
+  height: calc(100% + 3rem);
+  pointer-events: none;
 }
 
 .wheel-ring::before,
@@ -379,7 +395,7 @@ button:not(:disabled):not(.wheel-node):active {
   transform:
     rotate(calc(var(--position) * 30deg))
     translateY(calc(var(--radius) * -1))
-    rotate(calc((var(--turn) - var(--position)) * 30deg))
+    rotate(calc((var(--turn) - var(--position)) * 30deg - var(--drag, 0deg)))
     translate(-50%, -50%);
   transition:
     transform var(--turn-time) cubic-bezier(.22, .61, .36, 1),

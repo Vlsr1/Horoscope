@@ -7,9 +7,11 @@ import { shareUrl } from "./share.mjs";
 import { useShare } from "./share.jsx";
 import { useSpeech } from "./use-speech.jsx";
 import { signs } from "./signs.mjs";
-import { shortestStep, signIndex } from "./wheel.mjs";
+import { dragWheel, pointerAngle, shortestStep, signIndex } from "./wheel.mjs";
+import { storyCard, fitStoryText } from "./story-card.mjs";
 import { SignEmblem } from "./SignEmblem.jsx";
 import { MoonPhase } from "./MoonPhase.jsx";
+import Starfield from "./Starfield.jsx";
 import EarlierDays from "./EarlierDays.jsx";
 
 const copy = {
@@ -28,6 +30,9 @@ const copy = {
     resume: "Продолжить",
     stop: "Стоп",
     telegram: "Получать в Telegram",
+    savePicture: "Сохранить картинкой",
+    pictureFailed: "Не удалось подготовить картинку",
+    wheelHint: "Колесо можно крутить перетаскиванием",
   },
   en: {
     title: "Zodiac",
@@ -44,6 +49,9 @@ const copy = {
     resume: "Resume",
     stop: "Stop",
     telegram: "Get it in Telegram",
+    savePicture: "Save as a picture",
+    pictureFailed: "Could not prepare the picture",
+    wheelHint: "The wheel can be turned by dragging",
   },
 };
 
@@ -62,6 +70,9 @@ export default function Home({ language }) {
   const text = { ...copy[language], ...forecastCopy[language] };
   const { note: shareNote, share } = useShare(language);
   const speech = useSpeech();
+  const [drag, setDrag] = useState(null);
+  const [pictureNote, setPictureNote] = useState(null);
+  const dragState = useRef(null);
   const index = signIndex(turn);
   const current = signs[index];
   const previous = signs[signIndex(turn - 1)];
@@ -128,6 +139,131 @@ export default function Home({ language }) {
     void share(shareUrl(window.location.href, { sign: current.id }), text.shareTitle);
   }
 
+  // The ring follows the pointer; vertical scrolling stays untouched (touch-action: pan-y).
+  function onPointerDown(event) {
+    if (event.target.closest(".wheel-node, .wheel-arrow, .sign-picker")) {
+      return;
+    }
+    const stage = event.currentTarget.querySelector(".wheel-stage");
+    const rect = stage.getBoundingClientRect();
+    dragState.current = {
+      cx: rect.left + rect.width / 2,
+      cy: rect.bottom,
+      start: pointerAngle(rect.left + rect.width / 2, rect.bottom, event.clientX, event.clientY),
+      turn,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerMove(event) {
+    const state = dragState.current;
+    if (!state) {
+      return;
+    }
+    const angle = pointerAngle(state.cx, state.cy, event.clientX, event.clientY);
+    setDrag(dragWheel({ start: state.start, current: angle, turn: state.turn }));
+  }
+
+  function onPointerUp(event) {
+    const state = dragState.current;
+    dragState.current = null;
+    if (!state) {
+      return;
+    }
+    const angle = pointerAngle(state.cx, state.cy, event.clientX, event.clientY);
+    const { drag: delta, turn: snapped } = dragWheel({ start: state.start, current: angle, turn: state.turn });
+    setDrag(null);
+    if (snapped !== state.turn) {
+      if (navigator.vibrate) {
+        navigator.vibrate(8);
+      }
+      moveTo(snapped);
+    } else if (Math.abs(delta) < 4) {
+      // A tap, not a drag: let the click through.
+      return;
+    }
+  }
+
+  async function savePicture() {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = storyCard.width;
+      canvas.height = storyCard.height;
+      const context = canvas.getContext("2d");
+      const light = document.documentElement.dataset.theme === "light";
+      const palette = light
+        ? { bg: "#f5f2fb", text: "#241d33", gold: "#7a5d19", muted: "#675d8a", star: "#b3a7cc" }
+        : { bg: "#111120", text: "#f2ecff", gold: "#eed1a1", muted: "#c6bddc", star: "#48416d" };
+      context.fillStyle = palette.bg;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      for (let star = 0; star < 160; star += 1) {
+        context.globalAlpha = 0.15 + Math.random() * 0.5;
+        context.fillStyle = palette.star;
+        context.beginPath();
+        context.arc(Math.random() * canvas.width, Math.random() * canvas.height * 0.8, 1 + Math.random() * 2, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.globalAlpha = 1;
+      const emblem = new Image();
+      emblem.src = `/zodiac/${current.id}.webp`;
+      await new Promise((resolve, reject) => {
+        emblem.onload = resolve;
+        emblem.onerror = reject;
+      });
+      context.save();
+      context.beginPath();
+      context.arc(canvas.width / 2, 330, 180, 0, Math.PI * 2);
+      context.closePath();
+      context.clip();
+      context.drawImage(emblem, canvas.width / 2 - 180, 150, 360, 360);
+      context.restore();
+      context.strokeStyle = palette.gold;
+      context.lineWidth = 3;
+      context.beginPath();
+      context.arc(canvas.width / 2, 330, 180, 0, Math.PI * 2);
+      context.stroke();
+      context.textAlign = "center";
+      context.fillStyle = palette.gold;
+      context.font = "600 26px system-ui";
+      context.fillText("HOROSCOPE · " + formatForecastDate(forecast.forecastDate, language).toUpperCase(), canvas.width / 2, 585);
+      context.fillStyle = palette.text;
+      context.font = `600 ${storyCard.largestFont + 30}px "Playfair Display", Georgia, serif`;
+      context.fillText(current[language], canvas.width / 2, 660);
+      const measure = (fontPx) => (value) => {
+        context.font = `${fontPx}px system-ui`;
+        return context.measureText(value).width;
+      };
+      const fitted = fitStoryText({
+        text: forecast.horoscopes[current.id].prognoz[language],
+        measure,
+        top: 730,
+        bottom: canvas.height - 90,
+        maxWidth: canvas.width - 2 * storyCard.margin,
+      });
+      context.font = `${fitted.fontPx}px system-ui`;
+      context.fillStyle = palette.text;
+      context.textAlign = "left";
+      for (const block of fitted.blocks) {
+        if (block.text) {
+          context.fillText(block.text, storyCard.margin, block.y);
+        }
+      }
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      const file = new File([blob], `horoscope-${current.id}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: text.shareTitle });
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = file.name;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      setPictureNote(text.pictureFailed);
+    }
+  }
+
   const speechLabel = { idle: text.listen, speaking: text.pause, paused: text.resume }[speech.status];
 
   return (
@@ -135,9 +271,20 @@ export default function Home({ language }) {
       <section className="zodiac-hero" aria-labelledby="page-title">
         <p className="hero-description">{text.description}</p>
         <h1 id="page-title" tabIndex={-1}>{text.title}</h1>
-        <div className="sign-wheel" role="group" aria-label={text.wheel} onKeyDown={handleWheelKey}>
+        <div
+          className="sign-wheel"
+          role="group"
+          aria-label={text.wheel}
+          aria-description={text.wheelHint}
+          onKeyDown={handleWheelKey}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <Starfield language={language} />
           <div className="wheel-stage">
-            <div className="wheel-ring" style={{ "--turn": turn }}>
+            <div className="wheel-ring" style={drag === null ? { "--turn": turn } : { "--turn": turn, "--drag": drag + "deg", "--dragging": 1 }}>
               {signs.map((sign, position) => {
                 const step = shortestStep(index, position);
                 return (
@@ -194,6 +341,7 @@ export default function Home({ language }) {
               </p>
               <MoonPhase language={language} />
               <button type="button" className="share-button" onClick={shareForecast}>{text.share}</button>
+              <button type="button" className="share-button" onClick={() => void savePicture()}>{text.savePicture}</button>
               {speech.supported && (
                 <>
                   <button
@@ -218,6 +366,7 @@ export default function Home({ language }) {
           )}
         </div>
         {shareNote && <p className="share-note" role="status">{shareNote}</p>}
+        {pictureNote && <p className="share-note" role="status">{pictureNote}</p>}
         {forecast.kind === "ready" && (
           <>
             {forecast.stale && (

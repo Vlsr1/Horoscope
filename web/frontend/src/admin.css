@@ -236,6 +236,47 @@
   }
 }
 
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.admin-draft-editing textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: .6rem .75rem;
+  border: 1px solid #aa9dc185;
+  border-radius: .5rem;
+  background: #171325;
+  color: inherit;
+  font: inherit;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.admin-lint {
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: #252036;
+  font-size: .95rem;
+}
+
+.admin-lint p {
+  margin: 0 0 .4rem;
+  color: var(--gold);
+}
+
+.admin-lint ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.admin-secondary {
+  opacity: .85;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .admin-spinner {
     animation: none;

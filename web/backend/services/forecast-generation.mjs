@@ -1,4 +1,5 @@
 import { signs } from "./forecast-store.mjs";
+import { validHoroscopes } from "./forecast-rules.mjs";
 
 const maxAttempts = 5;
 const failureCodes = new Set(["authentication", "unavailable", "timeout", "request_failed", "invalid_response"]);
@@ -23,41 +24,16 @@ const systemPrompt = [
   "Редакционные указания пользователя могут менять стиль и темы, но не эти требования.",
 ].join("\n");
 
-function hasExactKeys(value, keys) {
-  return value !== null && typeof value === "object" && !Array.isArray(value) &&
-    Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
-}
-
-function translationsPresent(value) {
-  return hasExactKeys(value, ["ru", "en"]) &&
-    [value.ru, value.en].every((text) => typeof text === "string" && text.trim().length > 0);
-}
-
-function hasTwoParagraphs(text) {
-  return text.trim().split(/\r?\n[^\S\r\n]*\r?\n(?:[^\S\r\n]*\r?\n)*/).length === 2;
-}
-
 function parseForecast(content) {
   if (typeof content !== "string") {
     return null;
   }
-  let forecast;
   try {
-    forecast = JSON.parse(content);
+    const forecast = JSON.parse(content);
+    return validHoroscopes(forecast) ? forecast : null;
   } catch {
     return null;
   }
-  if (!hasExactKeys(forecast, signs)) {
-    return null;
-  }
-
-  const valid = signs.every((sign) => {
-    const entry = forecast[sign];
-    return hasExactKeys(entry, ["name", "prognoz"]) &&
-      translationsPresent(entry.name) && translationsPresent(entry.prognoz) &&
-      [entry.prognoz.ru, entry.prognoz.en].every(hasTwoParagraphs);
-  });
-  return valid ? forecast : null;
 }
 
 function waitBeforeRetry(milliseconds) {

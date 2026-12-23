@@ -190,3 +190,46 @@ test("failed generation and storage errors retain the previous forecast and rele
   assert.equal((await service.runAutomatic()).kind, "published");
   assert.equal(service.getGenerationStatus(), "idle");
 });
+
+test("an edited draft keeps its date, takes a new identifier and makes the old one unusable", async () => {
+  const { service, publications } = setup();
+  const { draft } = await service.generateDraft();
+  const edited = { marker: "edited forecast" };
+  assert.deepEqual(await service.editDraft(draft.id, edited), {
+    kind: "draft", draft: { id: "draft-2", forecastDate: "2026-12-17", horoscopes: edited },
+  });
+  assert.deepEqual(await service.getDraft(), { id: "draft-2", forecastDate: "2026-12-17", horoscopes: edited });
+  assert.deepEqual(await service.editDraft(draft.id, edited), { kind: "not_found" });
+  assert.deepEqual(await service.publishDraft(draft.id), { kind: "not_found" });
+  assert.deepEqual(await service.publishDraft("draft-2"), { kind: "published", id: "draft-2", forecastDate: "2026-12-17" });
+  assert.equal(publications.get("2026-12-17"), edited);
+});
+
+test("an edit is refused while a generation holds the lock", async () => {
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  const { service } = setup({
+    generate: async () => {
+      started.resolve();
+      return finish.promise;
+    },
+  });
+  const manual = service.generateDraft();
+  await started.promise;
+  assert.deepEqual(await service.editDraft("draft-1", generated), { kind: "busy" });
+  finish.resolve({ kind: "ready", attempts: 1, horoscopes: generated });
+  await manual;
+  assert.equal((await service.editDraft("draft-1", generated)).kind, "draft");
+});
+
+test("a failed edit leaves the stored draft untouched", async () => {
+  const { service, store } = setup();
+  const { draft } = await service.generateDraft();
+  const write = store.writeDraft;
+  store.writeDraft = async () => { throw new Error("private diagnostic"); };
+  const result = await service.editDraft(draft.id, generated);
+  assert.deepEqual(result, { kind: "failed", reason: "storage_error" });
+  assert.deepEqual(await service.getDraft(), draft);
+  store.writeDraft = write;
+  assert.equal((await service.editDraft(draft.id, generated)).kind, "draft");
+});

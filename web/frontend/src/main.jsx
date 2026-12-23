@@ -17,3 +17,8 @@ createRoot(document.getElementById("root")).render(
     </ErrorBoundary>
   </React.StrictMode>,
 );
+
+// The installed site works offline; the panel never touches the cache.
+if (import.meta.env.PROD && "serviceWorker" in navigator && !isAdmin) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}

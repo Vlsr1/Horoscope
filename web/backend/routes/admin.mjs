@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import express from "express";
+import { listHoroscopeIssues } from "../services/forecast-rules.mjs";
 
 const sessionDuration = 8 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
@@ -166,6 +167,28 @@ export function createAdminRouter({ password, publication, settings, clock = Dat
 
   router.get("/draft", async (_request, response) => {
     response.json({ draft: await publication.getDraft() });
+  });
+
+  // A reviewed draft may be corrected before confirmation; a saved edit takes a new identifier.
+  router.put("/draft", readJson, async (request, response) => {
+    const { id, horoscopes } = request.body ?? {};
+    if (!hasOnlyFields(request.body, ["id", "horoscopes"]) || typeof id !== "string" ||
+        !id.trim() || id.length > 128 || horoscopes === null || typeof horoscopes !== "object" ||
+        Array.isArray(horoscopes)) {
+      return fail(response, 400, "invalid_request", "A draft identifier and horoscopes are required");
+    }
+    const issues = listHoroscopeIssues(horoscopes);
+    if (issues.length > 0) {
+      return response.status(400).json({
+        error: "invalid_draft",
+        message: "The forecast does not meet the editorial rules",
+        issues,
+      });
+    }
+    const result = await publication.editDraft(id, horoscopes);
+    return result.kind === "draft"
+      ? response.json({ draft: result.draft })
+      : publicationError(response, result);
   });
 
   router.post("/generate", async (_request, response) => {

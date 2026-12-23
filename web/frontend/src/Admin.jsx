@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { formatElapsed, generationHint } from "./elapsed.mjs";
+import { lintDraft } from "./draft-lint.mjs";
 import { signs } from "./signs.mjs";
 import "./admin.css";
 
@@ -41,16 +42,100 @@ function errorText(error) {
   return "Запрос не выполнен. Попробуйте ещё раз.";
 }
 
-function Draft({ draft, busy, onGenerate, onPublish }) {
+const lintLabels = {
+  "shared-opening": "У разных знаков одинаковые первые слова",
+  "repeated-sentence": "Повторяющееся предложение",
+  "short-paragraph": "Слишком короткий абзац",
+  "paragraph-count": "Абзацев должно быть два",
+  "unknown-name": "Название знака отличается от справочника",
+};
+
+// The draft may be corrected in place; saving hands the server the edited texts and
+// gets a new identifier, which resets the publication confirmation.
+function Draft({ draft, busy, onGenerate, onEdit, onPublish }) {
   const [confirmed, setConfirmed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [fields, setFields] = useState(null);
+  const [warnings, setWarnings] = useState([]);
+
+  function startEditing() {
+    setFields(Object.fromEntries(signs.flatMap((sign) => (
+      ["ru", "en"].map((locale) => [`prognoz.${sign.id}.${locale}`, draft.horoscopes[sign.id].prognoz[locale]])
+    ))));
+    setConfirmed(false);
+    setEditing(true);
+    setWarnings(lintDraft(draft.horoscopes));
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    setFields(null);
+    setWarnings([]);
+  }
 
   return (
     <>
       <div className="admin-actions">
         <button type="button" disabled={busy} onClick={onGenerate}>Сгенерировать черновик</button>
+        {draft !== null && !editing && (
+          <button type="button" className="admin-secondary" disabled={busy} onClick={startEditing}>Править</button>
+        )}
       </div>
       {draft === null ? (
         <p>Черновиков пока нет.</p>
+      ) : editing ? (
+        <>
+          <p>Дата прогноза по Москве <time dateTime={draft.forecastDate}>{draft.forecastDate}</time></p>
+          {warnings.length > 0 && (
+            <div className="admin-lint" role="status">
+              <p>Проверка текстов:</p>
+              <ul>
+                {warnings.map(({ rule, sign, field, with: other }) => (
+                  <li key={`${rule}:${sign}.${field}`}>
+                    {lintLabels[rule] ?? rule} — {sign}.{field.replace(/^[a-z]+\./, "")}
+                    {other ? ` (похоже на ${other})` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="admin-draft admin-draft-editing">
+            {signs.map((sign) => (
+              <article key={sign.id}>
+                <h3>{sign.ru} <span lang="en">/ {sign.en}</span></h3>
+                <div className="admin-translations">
+                  {["ru", "en"].map((locale) => (
+                    <label key={locale} lang={locale}>
+                      <span className="visually-hidden">{locale === "ru" ? "Русский" : "English"}</span>
+                      <textarea
+                        rows={4}
+                        value={fields[`prognoz.${sign.id}.${locale}`]}
+                        onChange={(event) => setFields((current) => ({
+                          ...current,
+                          [`prognoz.${sign.id}.${locale}`]: event.target.value,
+                        }))}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="admin-actions">
+            <button type="button" disabled={busy} onClick={() => {
+              const horoscopes = Object.fromEntries(signs.map((sign) => [sign.id, {
+                name: draft.horoscopes[sign.id].name,
+                prognoz: {
+                  ru: fields[`prognoz.${sign.id}.ru`],
+                  en: fields[`prognoz.${sign.id}.en`],
+                },
+              }]));
+              setConfirmed(false);
+              onEdit(draft.id, horoscopes);
+            }}>Сохранить правки</button>
+            <button type="button" className="admin-secondary" disabled={busy} onClick={cancelEditing}>Отменить</button>
+          </div>
+        </>
       ) : (
         <>
           <p>Дата прогноза по Москве <time dateTime={draft.forecastDate}>{draft.forecastDate}</time></p>
@@ -211,8 +296,7 @@ export default function Admin() {
   async function perform(action, { login = false, kind = "request" } = {}) {
     setBusyKind(kind);
     setBusySince(Date.now());
-    setBusy(true);
-    setNotice(null);
+    setBusy(true);    setNotice(null);
     try {
       await action();
     } catch (error) {
@@ -285,6 +369,14 @@ export default function Admin() {
     });
   }
 
+  function editDraft(id, horoscopes) {
+    void perform(async () => {
+      const result = await request("/draft", { method: "PUT", body: { id, horoscopes } });
+      setData(result);
+      setNotice({ text: "Правки сохранены. Черновик получил новый идентификатор — подтвердите публикацию заново." });
+    }, { kind: "edit", payload: { id, horoscopes } });
+  }
+
   function logout() {
     void perform(async () => {
       await request("/logout", { method: "POST" });
@@ -332,7 +424,16 @@ export default function Admin() {
               {busy && (busyKind === "generate"
                 ? <GenerationProgress since={busySince} />
                 : <p role="status">Выполняем запрос…</p>)}
-              {section.id === "draft" && data && <Draft key={data.draft?.id} draft={data.draft} busy={busy} onGenerate={generate} onPublish={publish} />}
+              {section.id === "draft" && data && (
+                <Draft
+                  key={data.draft?.id}
+                  draft={data.draft}
+                  busy={busy}
+                  onGenerate={generate}
+                  onEdit={editDraft}
+                  onPublish={publish}
+                />
+              )}
               {section.id === "prompt" && data && (
                 <form key={data.prompt} className="admin-form" onSubmit={savePrompt}>
                   <label>Текст промпта<textarea name="prompt" defaultValue={data.prompt} disabled={busy} rows={14} required /></label>

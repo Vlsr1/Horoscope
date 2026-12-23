@@ -118,10 +118,32 @@ export function createPublicationService({
     }
   }
 
+  async function editDraft(id, horoscopes) {
+    if (busy) {
+      return { kind: "busy" };
+    }
+    busy = true;
+    try {
+      const draft = await store.readDraft();
+      if (!draft || draft.id !== id) {
+        return { kind: "not_found" };
+      }
+      const written = await store.writeDraft({ id: makeDraftId(), forecastDate: draft.forecastDate, horoscopes });
+      return written === false
+        ? { kind: "stale" }
+        : { kind: "draft", draft: await store.readDraft() };
+    } catch {
+      return { kind: "failed", reason: "storage_error" };
+    } finally {
+      busy = false;
+    }
+  }
+
   return {
     runAutomatic: () => runGeneration("automatic"),
     generateDraft: () => runGeneration("manual"),
     getDraft,
+    editDraft,
     publishDraft,
     getGenerationStatus: () => status,
     getStatistics: () => ({ lastGeneration: lastGeneration ? { ...lastGeneration } : null }),
