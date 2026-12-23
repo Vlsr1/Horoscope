@@ -34,6 +34,8 @@ export function createBot({ telegramToken, client }) {
   bot.start(handlers.start);
   bot.command("horoscope", handlers.horoscope);
   bot.command("sign", handlers.sign);
+  bot.command("language", handlers.languageMenu);
+  bot.command("help", handlers.help);
   bot.action(/^lang:(ru|en)$/, acknowledgeAndHandle(handlers.language));
   bot.action(/^sign:([a-z]+):(ru|en)$/, acknowledgeAndHandle(handlers.selectSign));
   return bot;

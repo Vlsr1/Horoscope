@@ -12,6 +12,8 @@ const copy = {
   ru: {
     welcome: "Добро пожаловать! Выберите свой гороскоп",
     chooseSign: "Выберите знак зодиака.",
+    chooseLanguage: "Выберите язык гороскопа.",
+    help: "Как пользоваться ботом:\n\n/start — открыть меню\n/horoscope — получить прогноз для сохранённого знака\n/sign — выбрать знак\n/language — выбрать язык RU или EN\n/help — показать эту подсказку\n\nПри первом запуске выберите язык и знак.",
     published: "Дата публикации",
     previous: "Предыдущая публикация",
     timeZone: "МСК",
@@ -22,6 +24,8 @@ const copy = {
   en: {
     welcome: "Welcome! Choose your horoscope",
     chooseSign: "Choose your zodiac sign.",
+    chooseLanguage: "Choose the horoscope language.",
+    help: "How to use the bot:\n\n/start — open the menu\n/horoscope — get the forecast for your saved sign\n/sign — choose a sign\n/language — choose RU or EN\n/help — show this help\n\nChoose a language and sign the first time you use the bot.",
     published: "Publication date",
     previous: "Previous publication",
     timeZone: "MSK",
@@ -117,6 +121,17 @@ export function createHandlers(client) {
 
     sign(ctx) {
       return handle(ctx, (_id, lang) => signMenu(lang, copy[lang].chooseSign));
+    },
+
+    languageMenu(ctx) {
+      return handle(ctx, (_id, lang) => ({
+        text: copy[lang].chooseLanguage,
+        keyboard: [languageButtons()],
+      }));
+    },
+
+    help(ctx) {
+      return handle(ctx, (_id, lang) => ({ text: copy[lang].help }));
     },
 
     language(ctx, selectedLanguage) {

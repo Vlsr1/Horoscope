@@ -12,6 +12,46 @@ if (!telegramToken || !backendToken) {
   try {
     const client = createBackendClient({ baseUrl, token: backendToken });
     const bot = createBot({ telegramToken, client });
+    const commandSets = [
+      {
+        commands: [
+          { command: "start", description: "Open menu" },
+          { command: "horoscope", description: "Get your horoscope" },
+          { command: "sign", description: "Choose a zodiac sign" },
+          { command: "language", description: "Choose a language" },
+          { command: "help", description: "Help" },
+        ],
+      },
+      {
+        language_code: "ru",
+        commands: [
+          { command: "start", description: "Открыть меню" },
+          { command: "horoscope", description: "Получить гороскоп" },
+          { command: "sign", description: "Выбрать знак" },
+          { command: "language", description: "Выбрать язык" },
+          { command: "help", description: "Помощь" },
+        ],
+      },
+      {
+        language_code: "en",
+        commands: [
+          { command: "start", description: "Open menu" },
+          { command: "horoscope", description: "Get your horoscope" },
+          { command: "sign", description: "Choose a zodiac sign" },
+          { command: "language", description: "Choose a language" },
+          { command: "help", description: "Help" },
+        ],
+      },
+    ];
+    for (const commandSet of commandSets) {
+      try {
+        await bot.telegram.setMyCommands(commandSet.commands, {
+          ...(commandSet.language_code ? { language_code: commandSet.language_code } : {}),
+        });
+      } catch {
+        console.error("Не удалось обновить меню команд Telegram.");
+      }
+    }
     bot.catch(() => {
       console.error("Не удалось обработать обновление Telegram.");
     });
