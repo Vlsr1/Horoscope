@@ -9,7 +9,7 @@ export default {
     port: 5173,
     strictPort: true,
     proxy: {
-      "^/api/(?:horoscopes|status)(?:/|\\?|$)": backend,
+      "^/api/(?:horoscopes|archive|status)(?:/|\\?|$)": backend,
       "/api/admin/": { target: backend, changeOrigin: false },
     },
   },
