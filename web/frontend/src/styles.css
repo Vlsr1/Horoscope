@@ -57,7 +57,7 @@
   --text: #241d33;
   --text-soft: #463d61;
   --muted: #675d8a;
-  --gold: #8a6a1f;
+  --gold: #7a5d19;
   --line: #b3a7cc85;
   --panel: #ffffffd0;
   --chip: #ece6f7;
@@ -75,6 +75,23 @@
   --selection-text: #fff8ea;
   --offline-bg: #8a6a1f14;
   --offline-border: #8a6a1f45;
+}
+
+/* Visitors who asked the system for more contrast get stronger secondary colors. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-soft: #faf7ff;
+    --muted: #ece6f8;
+    --gold: #f7e3bf;
+    --line: #bdb2d6d9;
+  }
+
+  [data-theme="light"] {
+    --text-soft: #2f2747;
+    --muted: #3f355c;
+    --gold: #5a4410;
+    --line: #6f638cd9;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -99,6 +116,40 @@ button:not(:disabled):not(.wheel-node):active {
 ::selection {
   background: var(--selection-bg);
   color: var(--selection-text);
+}
+
+/* In a forced palette the system owns colors; keep the golden hairlines visible. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .site-header,
+  .theme-toggle,
+  .locale-switch,
+  .offline-banner,
+  .forecast-panel,
+  .forecast-notice,
+  .share-button,
+  .wheel-arrow,
+  .sign-picker select,
+  .sign-card,
+  .page-link,
+  a.calendar-day {
+    border-color: CanvasText;
+  }
+
+  .wheel-ring::before,
+  .wheel-ring::after,
+  .sign-emblem,
+  .sign-anchors img {
+    border-color: CanvasText;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

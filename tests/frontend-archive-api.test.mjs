@@ -39,6 +39,66 @@ test("reports a server or network failure for the archive list", async () => {
   }));
 });
 
+test("remembers the archive list for a minute and then asks again", async () => {
+  let clock = 1_000_000;
+  let requests = 0;
+  let status = 200;
+  const options = {
+    now: () => clock,
+    fetcher: async () => {
+      requests += 1;
+      return Response.json(status === 200 ? { dates: ["2026-12-21"] } : {}, { status });
+    },
+  };
+
+  const first = await loadArchiveList(options);
+  clock += 59_999;
+  assert.deepEqual(await loadArchiveList(options), first);
+  assert.equal(requests, 1);
+
+  clock += 1;
+  assert.deepEqual(await loadArchiveList(options), first);
+  assert.equal(requests, 2);
+
+  status = 503;
+  clock += 60_000;
+  await assert.rejects(loadArchiveList(options), /HTTP 503/);
+  assert.equal(requests, 3);
+
+  // A failure is not worth remembering: the next caller asks again right away.
+  status = 200;
+  assert.deepEqual(await loadArchiveList(options), first);
+  assert.equal(requests, 4);
+});
+
+test("shares one in-flight archive request between concurrent callers", async () => {
+  let requests = 0;
+  let release;
+  const fetcher = () => {
+    requests += 1;
+    return new Promise((resolve) => {
+      release = () => resolve(Response.json({ dates: ["2026-12-21"] }));
+    });
+  };
+
+  const callers = [loadArchiveList({ fetcher }), loadArchiveList({ fetcher }), loadArchiveList({ fetcher })];
+  release();
+  for (const list of await Promise.all(callers)) {
+    assert.deepEqual(list, { kind: "ready", dates: ["2026-12-21"] });
+  }
+  assert.equal(requests, 1);
+});
+
+test("keeps the archive list memory separate for each fetcher", async () => {
+  const list = () => Response.json({ dates: ["2026-12-21"] });
+  await loadArchiveList({ fetcher: list });
+  await loadArchiveList({ fetcher: list });
+  const fetcher = async () => {
+    assert.fail("a fresh fetcher must not reuse another fetcher's list");
+  };
+  await assert.rejects(loadArchiveList({ fetcher }), /must not/);
+});
+
 test("loads an archived day and keeps only the requested date", async () => {
   const fetcher = mockFetch([["/api/archive/2026-12-21", 200, { forecastDate: "2026-12-21", horoscopes }]]);
   assert.deepEqual(await loadArchiveDay("2026-12-21", { fetcher }), {

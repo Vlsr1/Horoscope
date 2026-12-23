@@ -1,6 +1,9 @@
 import { signs } from "./signs.mjs";
 
 const refreshIntervalMs = 60_000;
+const archiveListMemoryMs = 60_000;
+// The list changes at most once a day, so hovering over "History" and opening the page share one request.
+const archiveLists = new WeakMap();
 
 async function readJson(response) {
   if (!response.ok) {
@@ -47,7 +50,23 @@ export async function loadForecast({ signal, fetcher = globalThis.fetch } = {}) 
   return { kind: "ready", forecastDate, isFallback, horoscopes };
 }
 
-export async function loadArchiveList({ signal, fetcher = globalThis.fetch } = {}) {
+export async function loadArchiveList({ signal, fetcher = globalThis.fetch, now = Date.now } = {}) {
+  const remembered = archiveLists.get(fetcher);
+  if (remembered && now() - remembered.at < archiveListMemoryMs) {
+    return remembered.promise;
+  }
+  // Hover, focus and the page itself often ask at once: they all share this one request.
+  const promise = fetchArchiveList({ signal, fetcher });
+  promise.catch(() => {
+    if (archiveLists.get(fetcher)?.promise === promise) {
+      archiveLists.delete(fetcher);
+    }
+  });
+  archiveLists.set(fetcher, { at: now(), promise });
+  return promise;
+}
+
+async function fetchArchiveList({ signal, fetcher }) {
   const response = await fetcher("/api/archive", { signal, headers: { Accept: "application/json" } });
   if (!response.ok) {
     throw new Error("Archive API returned HTTP " + response.status);
@@ -57,6 +76,10 @@ export async function loadArchiveList({ signal, fetcher = globalThis.fetch } = {
     throw new Error("Invalid archive response");
   }
   return { kind: "ready", dates };
+}
+
+export function prefetchArchiveList(options) {
+  return loadArchiveList(options).catch(() => null);
 }
 
 export async function loadArchiveDay(date, { signal, fetcher = globalThis.fetch } = {}) {

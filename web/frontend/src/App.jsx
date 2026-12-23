@@ -3,6 +3,7 @@ import About from "./About.jsx";
 import History from "./History.jsx";
 import HistoryDay from "./HistoryDay.jsx";
 import Home from "./Home.jsx";
+import { prefetchArchiveList } from "./forecast-api.mjs";
 import { loadPrefs, savePrefs } from "./prefs.mjs";
 import { Link, useRoute } from "./router.jsx";
 import "./styles.css";
@@ -111,6 +112,11 @@ export default function App() {
     savePrefs(undefined, { theme: next });
   }
 
+  // The archive list is cheap and slow to change: warm it before the visitor clicks.
+  function prefetchHistory() {
+    void prefetchArchiveList();
+  }
+
   return (
     <div className="zodiac-page">
       <header className="site-header">
@@ -121,6 +127,8 @@ export default function App() {
               key={item.key}
               to={item.to}
               aria-current={pageKey === item.key || (item.key === "history" && pageKey === "historyDay") ? "page" : undefined}
+              onMouseEnter={item.key === "history" ? prefetchHistory : undefined}
+              onFocus={item.key === "history" ? prefetchHistory : undefined}
             >
               {item.label}
             </Link>

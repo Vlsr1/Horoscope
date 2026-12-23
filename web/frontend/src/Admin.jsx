@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { formatElapsed, generationHint } from "./elapsed.mjs";
 import { signs } from "./signs.mjs";
 import "./admin.css";
 
@@ -105,6 +106,27 @@ function Stats({ lastGeneration }) {
   );
 }
 
+// A generation request stays open for many seconds; the timer shows that the wait is normal.
+function GenerationProgress({ since }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const seconds = Math.max(0, (now - since) / 1000);
+  return (
+    <div role="status">
+      <p className="admin-progress">
+        <span className="admin-spinner" aria-hidden="true" />
+        Выполняем запрос… <span className="admin-elapsed" aria-hidden="true">{formatElapsed(seconds)}</span>
+      </p>
+      {generationHint(seconds) && <p className="admin-hint">{generationHint(seconds)}</p>}
+    </div>
+  );
+}
+
 export default function Admin() {
   const csrf = useRef("");
   const [session, setSession] = useState("checking");
@@ -112,6 +134,8 @@ export default function Admin() {
   const [data, setData] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [busyKind, setBusyKind] = useState("request");
+  const [busySince, setBusySince] = useState(0);
   const [notice, setNotice] = useState(null);
 
   const request = useCallback(async (endpoint, { method = "GET", body, signal } = {}) => {
@@ -184,7 +208,9 @@ export default function Admin() {
     return () => controller.abort();
   }, [endSession, refresh, request, section, session]);
 
-  async function perform(action, login = false) {
+  async function perform(action, { login = false, kind = "request" } = {}) {
+    setBusyKind(kind);
+    setBusySince(Date.now());
     setBusy(true);
     setNotice(null);
     try {
@@ -206,7 +232,7 @@ export default function Admin() {
     void perform(async () => {
       await request("/login", { method: "POST", body: { password } });
       setSession("signed-in");
-    }, true);
+    }, { login: true });
   }
 
   function chooseSection(next) {
@@ -248,7 +274,7 @@ export default function Admin() {
     void perform(async () => {
       setData(await request("/generate", { method: "POST" }));
       setNotice({ text: "Черновик готов к просмотру." });
-    });
+    }, { kind: "generate" });
   }
 
   function publish(id) {
@@ -303,7 +329,9 @@ export default function Admin() {
                 <button type="button" className="admin-secondary" disabled={busy || (data === null && !notice)} onClick={reload}>Обновить</button>
               </div>
               {data === null && !notice && <p role="status">Загружаем данные…</p>}
-              {busy && <p role="status">Выполняем запрос…</p>}
+              {busy && (busyKind === "generate"
+                ? <GenerationProgress since={busySince} />
+                : <p role="status">Выполняем запрос…</p>)}
               {section.id === "draft" && data && <Draft key={data.draft?.id} draft={data.draft} busy={busy} onGenerate={generate} onPublish={publish} />}
               {section.id === "prompt" && data && (
                 <form key={data.prompt} className="admin-form" onSubmit={savePrompt}>

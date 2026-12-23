@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { createAdminRouter } from "./routes/admin.mjs";
@@ -117,8 +118,20 @@ export function createApp({
   const routeNotFound = (_request, response) => sendError(response, 404, "route_not_found", "Route not found");
   app.use("/api", routeNotFound);
   if (frontendDirectory) {
+    // Bundles carry a content hash, so their URL never changes meaning; the shell and the
+    // service worker must be revalidated to pick up a new build, other files may rest a day.
+    const cacheControl = (filePath) => {
+      const path = relative(frontendDirectory, filePath);
+      if (path.startsWith("assets" + sep)) {
+        return "public, max-age=31536000, immutable";
+      }
+      return path === "index.html" || path === "sw.js" ? "no-cache" : "public, max-age=86400";
+    };
     app.get(["/", "/admin", "/about", "/history", "/history/:date"], (_request, response, next) => {
-      response.sendFile("index.html", { root: frontendDirectory }, (error) => {
+      response.sendFile("index.html", {
+        root: frontendDirectory,
+        headers: { "Cache-Control": "no-cache" },
+      }, (error) => {
         if (error?.code === "ENOENT") {
           next();
         } else if (error) {
@@ -126,7 +139,14 @@ export function createApp({
         }
       });
     });
-    app.use(express.static(frontendDirectory, { index: false, redirect: false, dotfiles: "ignore" }));
+    app.use(express.static(frontendDirectory, {
+      index: false,
+      redirect: false,
+      dotfiles: "ignore",
+      setHeaders(response, filePath) {
+        response.setHeader("Cache-Control", cacheControl(filePath));
+      },
+    }));
   }
   app.use(routeNotFound);
   app.use((error, _request, response, next) => {

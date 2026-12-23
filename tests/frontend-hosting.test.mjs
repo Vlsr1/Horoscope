@@ -14,6 +14,9 @@ test("Backend hosts the website and admin page with public assets while keeping 
   await mkdir(join(frontendDirectory, "api"));
   await writeFile(join(frontendDirectory, "index.html"), '<!doctype html><title>Horoscope demo</title>');
   await writeFile(join(frontendDirectory, "assets", "app.js"), "export {};");
+  await mkdir(join(frontendDirectory, "fonts"));
+  await writeFile(join(frontendDirectory, "fonts", "demo.woff2"), "font-placeholder");
+  await writeFile(join(frontendDirectory, "sw.js"), "self.addEventListener('fetch', () => {});");
   await writeFile(join(frontendDirectory, "api", "reserved"), "must not be served");
   await writeFile(join(frontendDirectory, ".env"), "local-only-placeholder");
   await mkdir(dataDirectory);
@@ -28,10 +31,19 @@ test("Backend hosts the website and admin page with public assets while keeping 
       const response = await fetch(base + path);
       assert.equal(response.status, 200);
       assert.match(response.headers.get("content-type"), /text\/html/);
+      // The page shell must be revalidated so a new build is picked up.
+      assert.equal(response.headers.get("cache-control"), "no-cache");
       assert.match(await response.text(), /Horoscope demo/);
     }
-    assert.equal(await (await fetch(base + "/assets/app.js")).text(), "export {};");
-    assert.equal((await fetch(base + "/api/status")).status, 200);
+    const asset = await fetch(base + "/assets/app.js");
+    assert.equal(await asset.text(), "export {};");
+    // Files with a content hash in the name never change under the same URL.
+    assert.equal(asset.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    assert.equal((await fetch(base + "/fonts/demo.woff2")).headers.get("cache-control"), "public, max-age=86400");
+    assert.equal((await fetch(base + "/sw.js")).headers.get("cache-control"), "no-cache");
+    const status = await fetch(base + "/api/status");
+    assert.equal(status.status, 200);
+    assert.equal(status.headers.get("cache-control"), "no-store");
     assert.equal((await fetch(base + "/api/admin/draft")).status, 401);
     for (const path of ["/api/reserved", "/.env", "/data/users.json", "/assets/missing.js"]) {
       const response = await fetch(base + path);

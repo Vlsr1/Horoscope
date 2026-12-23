@@ -6,6 +6,21 @@
     <meta name="description" content="Ежедневный гороскоп для всех 12 знаков зодиака на русском и английском." />
     <meta name="theme-color" content="#111120" />
     <meta name="color-scheme" content="dark" />
+    <script>
+      // Apply the remembered theme and language before the first paint.
+      (function () {
+        try {
+          var prefs = JSON.parse(localStorage.getItem("horoscope.prefs") || "{}") || {};
+          var light = prefs.theme === "light";
+          document.documentElement.dataset.theme = light ? "light" : "dark";
+          document.documentElement.lang = prefs.language === "en" ? "en" : "ru";
+          document.querySelector('meta[name="theme-color"]').content = light ? "#f5f2fb" : "#111120";
+          document.querySelector('meta[name="color-scheme"]').content = light ? "light" : "dark";
+        } catch (error) {
+          /* Storage may be blocked: the defaults stay. */
+        }
+      })();
+    </script>
     <link rel="preload" href="/fonts/playfair-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/playfair-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

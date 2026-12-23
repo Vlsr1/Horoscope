@@ -199,6 +199,49 @@
   color: #ffd1d1;
 }
 
+.admin-progress {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+}
+
+.admin-spinner {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  border: 2px solid var(--line);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: admin-spin .9s linear infinite;
+}
+
+.admin-elapsed,
+.admin-hint {
+  color: var(--muted);
+}
+
+.admin-elapsed {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-hint {
+  margin: .35rem 0 0;
+  font-size: .9rem;
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-spinner {
+    animation: none;
+  }
+}
+
 @media (max-width: 600px) {
   .admin-header,
   .admin-main {

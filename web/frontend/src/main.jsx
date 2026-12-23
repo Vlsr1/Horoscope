@@ -1,12 +1,19 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
-import Admin from "./Admin.jsx";
+import ErrorBoundary from "./ErrorBoundary.jsx";
+import { loadPrefs } from "./prefs.mjs";
 
-const Page = /^\/admin\/?$/.test(window.location.pathname) ? Admin : App;
+// The admin panel ships as its own chunk, so visitors never download it.
+const Admin = lazy(() => import("./Admin.jsx"));
+const isAdmin = /^\/admin\/?$/.test(window.location.pathname);
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <Page />
+    <ErrorBoundary admin={isAdmin} language={loadPrefs().language}>
+      <Suspense fallback={<p role="status">Загружаем…</p>}>
+        {isAdmin ? <Admin /> : <App />}
+      </Suspense>
+    </ErrorBoundary>
   </React.StrictMode>,
 );
